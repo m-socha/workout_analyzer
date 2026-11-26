@@ -1,19 +1,67 @@
+import { useMemo } from 'react'
+import { Heatmap } from './components/Heatmap'
+import { Legend } from './components/Legend'
+import { Segmented } from './components/Segmented'
+import { localToday } from './data/dates'
 import { useWorkouts } from './data/useWorkouts'
+import { buildCalendar } from './view/calendar'
+import { locationColors } from './view/colors'
+import { buildLegend, sessionsBetween } from './view/legend'
+import { rangeStart, useViewState, type ColorBy, type RangeId } from './view/state'
+
+const COLOR_OPTIONS: { value: ColorBy; label: string }[] = [
+  { value: 'category', label: 'Category' },
+  { value: 'activity', label: 'Activity' },
+  { value: 'location', label: 'Location' },
+]
+
+const RANGE_OPTIONS: { value: RangeId; label: string }[] = [
+  { value: '30d', label: '30D' },
+  { value: '90d', label: '90D' },
+  { value: 'year', label: 'YTD' },
+]
 
 export default function App() {
   const { model, loading, error } = useWorkouts()
+  const [view, setView] = useViewState()
+  const today = localToday()
+  const year = Number(today.slice(0, 4))
+  const start = rangeStart(view.range, today)
+
+  const derived = useMemo(() => {
+    if (!model) return null
+    const locColors = locationColors(model)
+    const inRange = sessionsBetween(model, start, today)
+    return {
+      calendar: buildCalendar({ model, year, today, colorBy: view.colorBy, rangeStart: start, movement: view.movement, locColors }),
+      legend: buildLegend(inRange, view.colorBy, locColors),
+      inRange,
+    }
+  }, [model, year, today, start, view.colorBy, view.movement])
 
   return (
     <main className="page">
-      <h1 className="title">Training telemetry</h1>
-      {loading && !model && <p>Loading…</p>}
-      {error && <p>Couldn't load the sheet: {error}</p>}
-      {model && (
-        <pre>
-          {model.sessions.length} sessions, {model.movements.size} movements, {model.issues.length} issues
-          {'\n'}
-          {model.issues.map((i) => `${i.tab}${i.row ? ` row ${i.row}` : ''}: ${i.message}`).join('\n')}
-        </pre>
+      <header className="masthead">
+        <div className="masthead__titles">
+          <span className="eyebrow">WKT / {year} / SEASON LOG</span>
+          <h1 className="title">Training telemetry</h1>
+        </div>
+      </header>
+
+      {error && !model && <p className="notice">Couldn't load the sheet: {error}</p>}
+      {loading && !model && <p className="notice">Loading…</p>}
+
+      {derived && (
+        <>
+          <div className="controls">
+            <Segmented label="COLOR" options={COLOR_OPTIONS} value={view.colorBy} onChange={(colorBy) => setView({ colorBy })} />
+            <Segmented label="RANGE" options={RANGE_OPTIONS} value={view.range} onChange={(range) => setView({ range })} />
+          </div>
+          <section className="calendar" aria-label="Calendar">
+            <Heatmap calendar={derived.calendar} summary={`${derived.inRange.length} sessions in range`} />
+            <Legend groups={derived.legend} />
+          </section>
+        </>
       )}
     </main>
   )

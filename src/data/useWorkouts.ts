@@ -21,7 +21,6 @@ export function useWorkouts(): WorkoutsState {
 
   useEffect(() => {
     const controller = new AbortController()
-    setLoading(true)
     fetchSnapshot(controller.signal)
       .then((snap) => {
         writeCachedSnapshot(snap)
@@ -45,6 +44,9 @@ export function useWorkouts(): WorkoutsState {
     fetchedAt: snapshot?.fetchedAt ?? null,
     loading,
     error,
-    reload: () => setAttempt((n) => n + 1),
+    reload: () => {
+      setLoading(true)
+      setAttempt((n) => n + 1)
+    },
   }
 }
