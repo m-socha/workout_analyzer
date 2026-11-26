@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Heatmap } from './components/Heatmap'
+import { IssuesStrip } from './components/IssuesStrip'
 import { Legend } from './components/Legend'
 import { LookupPanel } from './components/LookupPanel'
 import { MovementTable } from './components/MovementTable'
 import { Segmented } from './components/Segmented'
 import { StatsStrip } from './components/StatsStrip'
+import { SyncStatus } from './components/SyncStatus'
 import { localToday } from './data/dates'
+import { buildModel } from './data/model'
+import { SHEET_EDIT_URL } from './data/source'
 import { useWorkouts } from './data/useWorkouts'
 import { buildCalendar } from './view/calendar'
 import { locationColors } from './view/colors'
@@ -29,8 +33,11 @@ const RANGE_OPTIONS: { value: RangeId; label: string }[] = [
 const RANGE_LABELS: Record<RangeId, string> = { '30d': 'LAST 30 DAYS', '90d': 'LAST 90 DAYS', year: 'YEAR TO DATE' }
 const RANGE_SHORT: Record<RangeId, string> = { '30d': '30D', '90d': '90D', year: 'YTD' }
 
+/** Drawn as an empty grid while the first load is in flight. */
+const EMPTY_MODEL = buildModel([])
+
 export default function App() {
-  const { model, loading, error } = useWorkouts()
+  const { model, fetchedAt, loading, error, reload } = useWorkouts()
   const [view, setView] = useViewState()
   const today = localToday()
   const year = Number(today.slice(0, 4))
@@ -38,20 +45,20 @@ export default function App() {
   const movement = view.movement && model?.movements.has(view.movement) ? view.movement : null
 
   const derived = useMemo(() => {
-    if (!model) return null
-    const locColors = locationColors(model)
-    const inRange = sessionsBetween(model, start, today)
+    const m = model ?? EMPTY_MODEL
+    const locColors = locationColors(m)
+    const inRange = sessionsBetween(m, start, today)
     return {
-      calendar: buildCalendar({ model, year, today, colorBy: view.colorBy, rangeStart: start, movement, locColors }),
+      calendar: buildCalendar({ model: m, year, today, colorBy: view.colorBy, rangeStart: start, movement, locColors }),
       legend: buildLegend(inRange, view.colorBy, locColors),
-      stats: buildStats(model, inRange, start, today),
-      rows: buildMovementRows(model, inRange, today),
+      stats: buildStats(m, inRange, start, today),
+      rows: buildMovementRows(m, inRange, today),
       inRange,
     }
   }, [model, year, today, start, view.colorBy, movement])
 
   const [query, setQuery] = useState('')
-  const rows = useMemo(() => (derived ? filterRows(derived.rows, query) : []), [derived, query])
+  const rows = useMemo(() => filterRows(derived.rows, query), [derived, query])
   const detail = useMemo(() => (model && movement ? buildMovementDetail(model, movement, start, today) : null), [model, movement, start, today])
 
   // Esc clears the highlighted movement, unless it's clearing the search box.
@@ -63,48 +70,66 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [setView])
 
+  const firstLoad = !model
+
   return (
-    <main className="page">
+    <main className={`page${firstLoad ? ' page--loading' : ''}`}>
       <header className="masthead">
         <div className="masthead__titles">
           <span className="eyebrow">WKT / {year} / SEASON LOG</span>
           <h1 className="title">Training telemetry</h1>
         </div>
+        <SyncStatus loading={loading} error={error} fetchedAt={fetchedAt} onReload={reload} />
       </header>
 
-      {error && !model && <p className="notice">Couldn't load the sheet: {error}</p>}
-      {loading && !model && <p className="notice">Loading…</p>}
-
-      {derived && (
-        <>
-          <StatsStrip stats={derived.stats} />
-          <div className="controls">
-            <Segmented label="COLOR" options={COLOR_OPTIONS} value={view.colorBy} onChange={(colorBy) => setView({ colorBy })} />
-            <Segmented label="RANGE" options={RANGE_OPTIONS} value={view.range} onChange={(range) => setView({ range })} />
-          </div>
-          <section className="calendar" aria-label="Calendar">
-            <Heatmap calendar={derived.calendar} summary={`${derived.inRange.length} sessions in range`} />
-            <Legend groups={derived.legend} />
-          </section>
-          <div className="lower">
-            <MovementTable
-              rows={rows}
-              selected={movement}
-              rangeLabel={RANGE_LABELS[view.range]}
-              emptyMessage={query ? `Nothing matches “${query}” in this range.` : 'No movements logged in this range.'}
-              onSelect={(id) => setView({ movement: id })}
-            />
-            <LookupPanel
-              query={query}
-              onQuery={setQuery}
-              onSubmit={() => rows[0] && setView({ movement: rows[0].id })}
-              detail={detail}
-              rangeLabel={RANGE_SHORT[view.range]}
-              onClear={() => setView({ movement: null })}
-            />
-          </div>
-        </>
+      {firstLoad && error && (
+        <div className="notice notice--error" role="alert">
+          <span>Couldn't load the sheet: {error}</span>
+          <button type="button" className="ghost-button" onClick={reload}>
+            TRY AGAIN
+          </button>
+        </div>
       )}
+      {model && <IssuesStrip issues={model.issues} sheetUrl={SHEET_EDIT_URL} />}
+
+      <StatsStrip stats={model ? derived.stats : derived.stats.map((s) => ({ ...s, value: '—', sub: ' ' }))} />
+
+      <div className="controls">
+        <Segmented label="COLOR" options={COLOR_OPTIONS} value={view.colorBy} onChange={(colorBy) => setView({ colorBy })} />
+        <Segmented label="RANGE" options={RANGE_OPTIONS} value={view.range} onChange={(range) => setView({ range })} />
+      </div>
+
+      <section className="calendar" aria-label="Calendar" aria-busy={firstLoad}>
+        <Heatmap key={firstLoad ? 'empty' : 'loaded'} calendar={derived.calendar} summary={`${derived.inRange.length} sessions in range`} />
+        {model && <Legend groups={derived.legend} />}
+      </section>
+
+      {model && (
+        <div className="lower">
+          <MovementTable
+            rows={rows}
+            selected={movement}
+            rangeLabel={RANGE_LABELS[view.range]}
+            emptyMessage={query ? `Nothing matches “${query}” in this range.` : 'No movements logged in this range.'}
+            onSelect={(id) => setView({ movement: id })}
+          />
+          <LookupPanel
+            query={query}
+            onQuery={setQuery}
+            onSubmit={() => rows[0] && setView({ movement: rows[0].id })}
+            detail={detail}
+            rangeLabel={RANGE_SHORT[view.range]}
+            onClear={() => setView({ movement: null })}
+          />
+        </div>
+      )}
+
+      <footer className="footer">
+        <span>
+          {model ? `${model.sessions.length} SESSIONS · ${model.movements.size} MOVEMENTS LOGGED` : 'WAITING FOR DATA'}
+        </span>
+        <a href={SHEET_EDIT_URL}>OPEN THE SHEET ↗</a>
+      </footer>
     </main>
   )
 }

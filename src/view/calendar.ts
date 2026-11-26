@@ -1,5 +1,5 @@
 import { ACTIVITY_BY_ID } from '../data/catalog'
-import { addDays, dayOfMonth, formatDay, monthLabel, weekday, type ISODate } from '../data/dates'
+import { addDays, dayOfMonth, monthLabel, weekday, type ISODate } from '../data/dates'
 import type { Model, Session } from '../data/model'
 import { fill, sessionColors } from './colors'
 import type { ColorBy } from './state'
@@ -18,7 +18,6 @@ export interface DayCell {
   highlighted: boolean
   /** A movement is selected and this day doesn't contain it. */
   dimmed: boolean
-  label: string
 }
 
 export interface Calendar {
@@ -71,7 +70,6 @@ export function buildCalendar({ model, year, today, colorBy, rangeStart, movemen
       outOfRange: date < rangeStart,
       highlighted,
       dimmed: movement !== null && !highlighted,
-      label: `${formatDay(date)} · ${sessions.length ? sessions.map(sessionLabel).join(' + ') : state === 'future' ? 'Upcoming' : 'Rest'}`,
     })
   }
 

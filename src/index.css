@@ -196,6 +196,10 @@ input {
 }
 
 .heatmap__weekday {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--bg);
   display: flex;
   align-items: center;
   font-size: 10px;
@@ -232,6 +236,75 @@ input {
 
 .heatmap__day--hit {
   box-shadow: 0 0 0 2px var(--accent);
+}
+
+/* Columns sweep in left to right on first draw. */
+.heatmap__day--active,
+.heatmap__day--rest {
+  animation: cell-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--w, 0) * 14ms);
+}
+
+@keyframes cell-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+.page--loading .heatmap__day--rest {
+  animation: pulse 1.4s ease-in-out infinite;
+  animation-delay: calc(var(--w, 0) * 40ms);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.heatmap {
+  position: relative;
+}
+
+.heatmap__tip {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, calc(-100% - 10px));
+  min-width: 170px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #0f1216;
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+  font-size: 12px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.heatmap__tip--flip {
+  transform: translate(calc(-100% + 12px), calc(-100% - 10px));
+}
+
+.heatmap__tip-date {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.heatmap__tip-line--quiet {
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heatmap__day,
+  .sync__dot {
+    animation: none !important;
+    transition: none;
+  }
 }
 
 /* Legend */
@@ -279,6 +352,123 @@ input {
 
 .legend__count {
   color: var(--muted);
+}
+
+/* Sync status, notices, issues, footer */
+
+.sync {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+
+.sync__dot {
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+}
+
+.sync--syncing .sync__dot {
+  animation: blink 0.9s steps(2, jump-none) infinite;
+}
+
+.sync--stale .sync__dot {
+  background: #ff9845;
+}
+
+.sync .ghost-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@keyframes blink {
+  to {
+    opacity: 0.15;
+  }
+}
+
+.notice--error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #5a2a14;
+  background: #160d08;
+  color: #ffb07a;
+}
+
+.issues {
+  border: 1px solid #4a3a12;
+  background: #120f06;
+  padding: 10px 14px;
+  font-size: 12px;
+  color: #e9cf86;
+}
+
+.issues summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  letter-spacing: 0.04em;
+}
+
+.issues__badge {
+  min-width: 20px;
+  padding: 0 6px;
+  background: #e5c454;
+  color: var(--bg);
+  font-weight: 700;
+  text-align: center;
+}
+
+.issues ul {
+  margin: 12px 0 8px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.issues__where {
+  display: inline-block;
+  min-width: 150px;
+  color: var(--muted);
+}
+
+.issues p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.issues a {
+  color: var(--accent);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+}
+
+.footer a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.footer a:hover {
+  color: var(--accent);
 }
 
 /* Shared bits */
@@ -585,13 +775,30 @@ input {
     padding: 24px 16px 48px;
   }
 
-  .stats__item + .stats__item {
-    padding-left: 0;
-    border-left: 0;
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-bottom: 0;
   }
 
-  .stats__item {
+  .stats__item,
+  .stats__item + .stats__item {
+    padding: 14px 12px 14px 0;
+    border-left: 0;
     border-bottom: 1px solid var(--line);
+  }
+
+  .stats__item:nth-child(even) {
+    padding-left: 12px;
+    border-left: 1px solid var(--line);
+  }
+
+  .stats__value {
+    font-size: 24px;
+  }
+
+  /* Search first on a phone: the table is long. */
+  .lookup {
+    order: -1;
   }
 
   .movements__columns,

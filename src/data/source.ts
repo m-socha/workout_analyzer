@@ -1,5 +1,5 @@
 import type { Issue } from './model'
-import { parseWorkbook, type ParseResult } from './parse'
+import type { ParseResult } from './parse'
 
 const SHEET_ID = '1TTuCGhNwXn546A1THxUV-_BFRkO4fZAX5UswdoWk4JY'
 
@@ -14,7 +14,8 @@ export interface Snapshot extends ParseResult {
 }
 
 export async function fetchSnapshot(signal?: AbortSignal): Promise<Snapshot> {
-  const res = await fetch(SHEET_EXPORT_URL, { signal, cache: 'no-store' })
+  // SheetJS is most of the bundle; load it alongside the download so cached data can draw first.
+  const [res, { parseWorkbook }] = await Promise.all([fetch(SHEET_EXPORT_URL, { signal, cache: 'no-store' }), import('./parse')])
   if (!res.ok) throw new Error(`Google Sheets returned ${res.status}`)
   const { rows, issues } = parseWorkbook(new Uint8Array(await res.arrayBuffer()))
   return { rows, issues, fetchedAt: Date.now() }

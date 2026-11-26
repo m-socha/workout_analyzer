@@ -24,9 +24,35 @@ Judgment calls made while building, so they can be reviewed and reversed.
   Anything else is reported.
 - **Notes** are parsed into the model but not shown, per discussion.
 
+## UI
+
+- **The calendar shows the whole current year**, Jan–Dec, Monday-first. Days
+  after today are outlined so the year reads as progress. There's no year
+  switcher yet; on Jan 1 the calendar starts empty. Adding one is a small
+  change (`year` in `App.tsx`).
+- **"Today" is the viewer's local date.** Ranges are relative to it: 30D and
+  90D include today; YTD starts Jan 1.
+- **Movement counts are sessions**, not rows: a movement logged twice in one
+  session counts once.
+- **The fifth stat is "Last leg day"**, partly as a nudge. Easy to swap in
+  `src/view/stats.ts`.
+- **Search text isn't in the URL**; the selected movement, color mode and
+  range are. Enter selects the top match; Esc clears the selection.
+- **Day details are a hover tooltip**, so they're mouse-only. Keyboard and
+  screen-reader users get the per-range summary but can't inspect a single
+  day. Worth fixing if anyone but me uses this.
+- **On phones** the calendar scrolls sideways, starting at the most recent
+  weeks, and the lookup panel moves above the movement table.
+- **Unreadable rows don't block the page.** They're listed in a collapsible
+  strip at the top with tab and row number.
+
 ## Tooling
 
 - **SheetJS** is installed from `cdn.sheetjs.com`; the npm registry copy is
   years out of date.
 - **Fonts** (Space Grotesk, JetBrains Mono) are self-hosted via Fontsource
   instead of Google Fonts, so the page has no third-party font requests.
+- **SheetJS is lazy-loaded** with the sheet download, so a cached page draws
+  from a 77 kB (gzip) bundle before the 122 kB parser arrives.
+- **Base path:** `npm run dev` serves at `/`; `build` and `preview` use
+  `/workout_analyzer/` to match GitHub Pages.
