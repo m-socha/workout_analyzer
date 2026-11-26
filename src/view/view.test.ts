@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { buildModel } from '../data/model'
+import { buildModel, type Session } from '../data/model'
 import { parseWorkbook } from '../data/parse'
-import { ACTIVITY_COLORS, CATEGORY_COLORS } from '../theme'
+import { ACTIVITY_COLORS, CATEGORY_COLORS, NEUTRAL_COLOR } from '../theme'
 import { buildCalendar } from './calendar'
 import { fill, locationColors } from './colors'
 import { buildLegend, sessionsBetween } from './legend'
+import { buildMovementDetail, buildMovementRows, filterRows } from './movements'
+import { buildStats, longestBreak } from './stats'
 import { parseViewState, rangeStart, serializeViewState } from './state'
 
 const fixture = readFileSync(new URL('../data/__fixtures__/workouts-2026-11-26.xlsx', import.meta.url))
@@ -100,5 +102,55 @@ describe('view state', () => {
     expect(rangeStart('30d', TODAY)).toBe('2026-10-28')
     expect(rangeStart('90d', TODAY)).toBe('2026-08-29')
     expect(rangeStart('year', TODAY)).toBe('2026-01-01')
+  })
+})
+
+describe('buildStats', () => {
+  it('summarizes the year to date', () => {
+    const inRange = sessionsBetween(model, '2026-01-01', TODAY)
+    const stats = Object.fromEntries(buildStats(model, inRange, '2026-01-01', TODAY).map((s) => [s.label, s]))
+    expect(stats['Sessions']).toMatchObject({ value: '176', sub: '175/330 days active' })
+    expect(stats['Lifting'].value).toBe('105')
+    expect(stats['Cardio'].value).toBe('71')
+    // Last leg day: Fri Nov 20.
+    expect(stats['Last leg day'].value).toBe('6d ago')
+  })
+
+  it('counts rest days up to today, including leading and trailing gaps', () => {
+    const s = (date: string) => ({ date }) as Session
+    expect(longestBreak([s('2026-01-05')], '2026-01-01', '2026-01-06')).toBe(4)
+    expect(longestBreak([s('2026-01-01')], '2026-01-01', '2026-01-10')).toBe(9)
+    expect(longestBreak([], '2026-01-01', '2026-01-03')).toBe(3)
+  })
+})
+
+describe('movement rows and detail', () => {
+  const rows = buildMovementRows(model, model.sessions, TODAY)
+
+  it('ranks by sessions, ties alphabetically', () => {
+    expect(rows.slice(0, 3).map((r) => [r.rank, r.name, r.count])).toEqual([
+      [1, 'Biking', 62],
+      [2, 'Lat pulldown', 40],
+      [3, 'Rope hammer curl', 31],
+    ])
+    expect(rows[0].share).toBe(100)
+  })
+
+  it('colors abs neutral', () => {
+    expect(rows.find((r) => r.id === 'cable-crunch')!.color).toBe(NEUTRAL_COLOR)
+  })
+
+  it('filters by every word, any order, keeping ranks', () => {
+    const hits = filterRows(rows, 'curl hammer')
+    expect(hits.map((r) => r.name)).toContain('Rope hammer curl')
+    expect(hits.every((r) => /hammer/i.test(r.name) && /curl/i.test(r.name))).toBe(true)
+    expect(hits[0].rank).toBe(3)
+  })
+
+  it('describes a movement across all time and within range', () => {
+    const d = buildMovementDetail(model, 'lat-pulldown', '2026-11-01', TODAY)!
+    expect(d).toMatchObject({ name: 'Lat pulldown', allTime: 40, first: 'Sun, Jan 4' })
+    expect(d.inRange).toBeLessThan(d.allTime)
+    expect(buildMovementDetail(model, 'nope', '2026-01-01', TODAY)).toBeNull()
   })
 })
