@@ -2,9 +2,7 @@ import { useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { formatDay } from '../data/dates'
 import { sessionLabel, type Calendar, type DayCell } from '../view/calendar'
 
-const DAY_NUMBERS = Array.from({ length: 31 }, (_, i) => i + 1)
-/** Day numbers still shown when the grid is phone-narrow. */
-const MAJOR_DAYS = new Set([1, 5, 10, 15, 20, 25, 30])
+const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 function cellClass(cell: DayCell): string {
   const classes = ['heatmap__day', `heatmap__day--${cell.state}`]
@@ -43,29 +41,30 @@ export function Heatmap({ calendar, summary }: Props) {
 
   return (
     <div className="heatmap" ref={box} role="img" aria-label={summary} onMouseLeave={() => setTip(null)}>
-      <div className="heatmap__grid" aria-hidden="true" onMouseOver={onOver}>
-        <span />
-        {DAY_NUMBERS.map((d) => (
-          <span key={d} className={`heatmap__daynum${MAJOR_DAYS.has(d) ? '' : ' heatmap__daynum--minor'}`}>
-            {d}
-          </span>
-        ))}
+      <div className="heatmap__months" aria-hidden="true" onMouseOver={onOver}>
         {calendar.months.map((month, m) => (
-          <div key={month.label} className="heatmap__row">
-            <span className="heatmap__month">{month.label}</span>
-            {month.days.map((cell, d) =>
-              cell ? (
-                <div
-                  key={d}
-                  data-m={m}
-                  data-d={d}
-                  className={cellClass(cell)}
-                  style={{ '--d': d, background: cell.state === 'active' ? cell.background : undefined } as CSSProperties}
-                />
-              ) : (
-                <div key={d} className="heatmap__day heatmap__day--pad" />
-              ),
-            )}
+          <div key={month.label} className="heatmap__month" style={{ '--m': m } as CSSProperties}>
+            <span className="heatmap__month-name">{month.label}</span>
+            <div className="heatmap__grid">
+              {WEEKDAYS.map((d, i) => (
+                <span key={i} className="heatmap__weekday">
+                  {d}
+                </span>
+              ))}
+              {month.days.map((cell, d) =>
+                cell ? (
+                  <div
+                    key={d}
+                    data-m={m}
+                    data-d={d}
+                    className={cellClass(cell)}
+                    style={cell.state === 'active' ? { background: cell.background } : undefined}
+                  />
+                ) : (
+                  <div key={d} className="heatmap__day heatmap__day--pad" />
+                ),
+              )}
+            </div>
           </div>
         ))}
       </div>

@@ -28,13 +28,15 @@ describe('buildCalendar', () => {
   const cal = calendar()
   const cell = (date: string) => cellsOf(cal).find((c) => c.date === date)!
 
-  it('lays the year out as one row per month, days left to right', () => {
+  it('lays out twelve Monday-first month calendars', () => {
     expect(cal.months.map((m) => m.label)).toEqual(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'])
-    expect(cal.months.every((m) => m.days.length === 31)).toBe(true)
-    expect(cal.months[0].days[0]!.date).toBe('2026-01-01')
-    expect(cal.months[0].days[30]!.date).toBe('2026-01-31')
-    // February 2026 has 28 days: slots 29–31 are empty.
-    expect(cal.months[1].days.slice(27).map((d) => d?.date ?? null)).toEqual(['2026-02-28', null, null, null])
+    expect(cal.months.every((m) => m.days.length % 7 === 0)).toBe(true)
+    // 2026-01-01 is a Thursday: Mon–Wed of the first week are padding.
+    expect(cal.months[0].days.slice(0, 4).map((d) => d?.date ?? null)).toEqual([null, null, null, '2026-01-01'])
+    // February 2026 starts on a Sunday and ends on a Saturday.
+    expect(cal.months[1].days[6]!.date).toBe('2026-02-01')
+    expect(cal.months[1].days.at(-1)).toBeNull()
+    expect(cal.months[1].days.at(-2)!.date).toBe('2026-02-28')
     expect(cellsOf(cal)).toHaveLength(365)
   })
 

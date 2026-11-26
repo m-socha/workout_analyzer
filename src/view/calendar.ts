@@ -24,11 +24,14 @@ export interface DayCell {
 
 export interface CalendarMonth {
   label: string
-  /** Always 31 slots, day 1 first; `null` past the end of shorter months. */
+  /**
+   * Whole Monday-first weeks, row by row: `null` pads before day 1 and after
+   * the last day, so the length is always a multiple of 7.
+   */
   days: (DayCell | null)[]
 }
 
-/** One row per month, days running left to right. */
+/** Twelve small month calendars. */
 export interface Calendar {
   months: CalendarMonth[]
 }
@@ -52,12 +55,8 @@ export function buildCalendar({ model, year, today, colorBy, rangeStart, movemen
   const months: CalendarMonth[] = []
   for (let m = 1; m <= 12; m++) {
     const first = `${year}-${String(m).padStart(2, '0')}-01`
-    const days: (DayCell | null)[] = []
-    for (let date = first; days.length < 31; date = addDays(date, 1)) {
-      if (Number(date.slice(5, 7)) !== m) {
-        days.push(null)
-        continue
-      }
+    const days: (DayCell | null)[] = Array(weekday(first)).fill(null)
+    for (let date = first; Number(date.slice(5, 7)) === m; date = addDays(date, 1)) {
       const sessions = model.byDate.get(date) ?? []
       const state: DayState = date > today ? 'future' : sessions.length ? 'active' : 'rest'
       const colors = [...new Set(sessions.flatMap((s) => sessionColors(s, colorBy, locColors)))]
@@ -73,6 +72,7 @@ export function buildCalendar({ model, year, today, colorBy, rangeStart, movemen
         dimmed: movement !== null && !highlighted,
       })
     }
+    while (days.length % 7) days.push(null)
     months.push({ label: monthLabel(first), days })
   }
   return { months }
