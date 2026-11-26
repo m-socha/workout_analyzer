@@ -1,0 +1,47 @@
+:root {
+  --bg: #07080a;
+  --surface: #0c0e11;
+  --line: #1c2026;
+  --line-strong: #2a313a;
+  --text: #e6eaf0;
+  --text-2: #c2cad3;
+  --muted: #8e98a5;
+  --faint: #5f6873;
+  --accent: #d4ff3a;
+  --empty: #14171c;
+
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --font-display: 'Space Grotesk Variable', system-ui, sans-serif;
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 36px 48px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
