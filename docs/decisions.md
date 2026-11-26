@@ -26,8 +26,11 @@ Judgment calls made while building, so they can be reviewed and reversed.
 
 ## UI
 
-- **The calendar shows the whole current year**, Jan–Dec, Monday-first. Days
-  after today are outlined so the year reads as progress. There's no year
+- **The calendar is one row per month, days 1–31 left to right** (chosen over
+  GitHub-style week columns so days read horizontally). Weekday alignment is
+  lost, so weekend rest days get a slightly lighter shade. It shows the
+  whole current year; days after today are outlined so the year reads as
+  progress. There's no year
   switcher yet; on Jan 1 the calendar starts empty. Adding one is a small
   change (`year` in `App.tsx`).
 - **"Today" is the viewer's local date.** Ranges are relative to it: 30D and
@@ -41,8 +44,9 @@ Judgment calls made while building, so they can be reviewed and reversed.
 - **Day details are a hover tooltip**, so they're mouse-only. Keyboard and
   screen-reader users get the per-range summary but can't inspect a single
   day. Worth fixing if anyone but me uses this.
-- **On phones** the calendar scrolls sideways, starting at the most recent
-  weeks, and the lookup panel moves above the movement table.
+- **On phones** the 31-column calendar fits the screen without scrolling (only
+  every fifth day is numbered), and the lookup panel moves above the movement
+  table.
 - **Unreadable rows don't block the page.** They're listed in a collapsible
   strip at the top with tab and row number.
 

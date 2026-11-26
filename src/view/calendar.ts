@@ -1,5 +1,5 @@
 import { ACTIVITY_BY_ID } from '../data/catalog'
-import { addDays, dayOfMonth, monthLabel, weekday, type ISODate } from '../data/dates'
+import { addDays, monthLabel, weekday, type ISODate } from '../data/dates'
 import type { Model, Session } from '../data/model'
 import { fill, sessionColors } from './colors'
 import type { ColorBy } from './state'
@@ -9,6 +9,8 @@ export type DayState = 'future' | 'rest' | 'active'
 export interface DayCell {
   date: ISODate
   state: DayState
+  /** Saturday or Sunday. */
+  weekend: boolean
   sessions: Session[]
   /** CSS background for an active day. */
   background: string
@@ -20,12 +22,15 @@ export interface DayCell {
   dimmed: boolean
 }
 
+export interface CalendarMonth {
+  label: string
+  /** Always 31 slots, day 1 first; `null` past the end of shorter months. */
+  days: (DayCell | null)[]
+}
+
+/** One row per month, days running left to right. */
 export interface Calendar {
-  /** Week columns, Monday-first. */
-  weeks: number
-  /** Column-major: week 0 Mon…Sun, week 1 Mon…Sun. `null` pads days outside the year. */
-  cells: (DayCell | null)[]
-  months: { label: string; week: number }[]
+  months: CalendarMonth[]
 }
 
 export interface CalendarInput {
@@ -44,34 +49,31 @@ export function sessionLabel(s: Session): string {
 }
 
 export function buildCalendar({ model, year, today, colorBy, rangeStart, movement, locColors }: CalendarInput): Calendar {
-  const jan1 = `${year}-01-01`
-  const dec31 = `${year}-12-31`
-  const gridStart = addDays(jan1, -weekday(jan1))
-  const gridEnd = addDays(dec31, 6 - weekday(dec31))
-
-  const cells: (DayCell | null)[] = []
-  const months: Calendar['months'] = []
-  for (let date = gridStart, i = 0; date <= gridEnd; date = addDays(date, 1), i++) {
-    if (date < jan1 || date > dec31) {
-      cells.push(null)
-      continue
+  const months: CalendarMonth[] = []
+  for (let m = 1; m <= 12; m++) {
+    const first = `${year}-${String(m).padStart(2, '0')}-01`
+    const days: (DayCell | null)[] = []
+    for (let date = first; days.length < 31; date = addDays(date, 1)) {
+      if (Number(date.slice(5, 7)) !== m) {
+        days.push(null)
+        continue
+      }
+      const sessions = model.byDate.get(date) ?? []
+      const state: DayState = date > today ? 'future' : sessions.length ? 'active' : 'rest'
+      const colors = [...new Set(sessions.flatMap((s) => sessionColors(s, colorBy, locColors)))]
+      const highlighted = movement !== null && sessions.some((s) => s.entries.some((e) => e.movementId === movement))
+      days.push({
+        date,
+        state,
+        weekend: weekday(date) >= 5,
+        sessions,
+        background: fill(colors),
+        outOfRange: date < rangeStart,
+        highlighted,
+        dimmed: movement !== null && !highlighted,
+      })
     }
-    if (dayOfMonth(date) === 1) months.push({ label: monthLabel(date), week: Math.floor(i / 7) })
-
-    const sessions = model.byDate.get(date) ?? []
-    const state: DayState = date > today ? 'future' : sessions.length ? 'active' : 'rest'
-    const colors = [...new Set(sessions.flatMap((s) => sessionColors(s, colorBy, locColors)))]
-    const highlighted = movement !== null && sessions.some((s) => s.entries.some((e) => e.movementId === movement))
-    cells.push({
-      date,
-      state,
-      sessions,
-      background: fill(colors),
-      outOfRange: date < rangeStart,
-      highlighted,
-      dimmed: movement !== null && !highlighted,
-    })
+    months.push({ label: monthLabel(first), days })
   }
-
-  return { weeks: cells.length / 7, cells, months }
+  return { months }
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { buildModel, type Session } from '../data/model'
 import { parseWorkbook } from '../data/parse'
 import { ACTIVITY_COLORS, CATEGORY_COLORS, NEUTRAL_COLOR } from '../theme'
-import { buildCalendar } from './calendar'
+import { buildCalendar, type Calendar, type DayCell } from './calendar'
 import { fill, locationColors } from './colors'
 import { buildLegend, sessionsBetween } from './legend'
 import { buildMovementDetail, buildMovementRows, filterRows } from './movements'
@@ -20,17 +20,28 @@ function calendar(overrides: Partial<Parameters<typeof buildCalendar>[0]> = {}) 
   return buildCalendar({ model, year: 2026, today: TODAY, colorBy: 'activity', rangeStart: '2026-01-01', movement: null, locColors, ...overrides })
 }
 
+function cellsOf(cal: Calendar): DayCell[] {
+  return cal.months.flatMap((m) => m.days.filter((d): d is DayCell => d !== null))
+}
+
 describe('buildCalendar', () => {
   const cal = calendar()
-  const cell = (date: string) => cal.cells.find((c) => c?.date === date)!
+  const cell = (date: string) => cellsOf(cal).find((c) => c.date === date)!
 
-  it('lays the year out in Monday-first week columns', () => {
-    expect(cal.cells.length % 7).toBe(0)
-    expect(cal.weeks).toBe(53)
-    // 2026-01-01 is a Thursday: Mon–Wed of week 0 are padding.
-    expect(cal.cells.slice(0, 4).map((c) => c?.date ?? null)).toEqual([null, null, null, '2026-01-01'])
-    expect(cal.months[0]).toEqual({ label: 'Jan', week: 0 })
-    expect(cal.months).toHaveLength(12)
+  it('lays the year out as one row per month, days left to right', () => {
+    expect(cal.months.map((m) => m.label)).toEqual(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'])
+    expect(cal.months.every((m) => m.days.length === 31)).toBe(true)
+    expect(cal.months[0].days[0]!.date).toBe('2026-01-01')
+    expect(cal.months[0].days[30]!.date).toBe('2026-01-31')
+    // February 2026 has 28 days: slots 29–31 are empty.
+    expect(cal.months[1].days.slice(27).map((d) => d?.date ?? null)).toEqual(['2026-02-28', null, null, null])
+    expect(cellsOf(cal)).toHaveLength(365)
+  })
+
+  it('marks weekends', () => {
+    // 2026-01-03 is a Saturday.
+    expect(cell('2026-01-03').weekend).toBe(true)
+    expect(cell('2026-01-05').weekend).toBe(false)
   })
 
   it('marks active, rest and future days', () => {
@@ -44,22 +55,21 @@ describe('buildCalendar', () => {
   })
 
   it('colors by category and merges same-category sessions', () => {
-    const byCat = calendar({ colorBy: 'category' })
-    expect(byCat.cells.find((c) => c?.date === '2026-01-01')!.background).toBe(CATEGORY_COLORS.lifting)
+    const byCat = cellsOf(calendar({ colorBy: 'category' }))
+    expect(byCat.find((c) => c.date === '2026-01-01')!.background).toBe(CATEGORY_COLORS.lifting)
   })
 
   it('highlights days with the selected movement and dims the rest', () => {
-    const hl = calendar({ movement: 'lat-pulldown' })
-    const days = hl.cells.filter((c) => c?.highlighted)
+    const hl = cellsOf(calendar({ movement: 'lat-pulldown' }))
     // 40 Lat pulldown rows in the sheet, never twice on one day.
-    expect(days).toHaveLength(40)
-    expect(hl.cells.find((c) => c?.date === '2026-01-01')!.dimmed).toBe(true)
+    expect(hl.filter((c) => c.highlighted)).toHaveLength(40)
+    expect(hl.find((c) => c.date === '2026-01-01')!.dimmed).toBe(true)
   })
 
   it('flags days before the range start', () => {
-    const recent = calendar({ rangeStart: '2026-11-01' })
-    expect(recent.cells.find((c) => c?.date === '2026-10-31')!.outOfRange).toBe(true)
-    expect(recent.cells.find((c) => c?.date === '2026-11-01')!.outOfRange).toBe(false)
+    const recent = cellsOf(calendar({ rangeStart: '2026-11-01' }))
+    expect(recent.find((c) => c.date === '2026-10-31')!.outOfRange).toBe(true)
+    expect(recent.find((c) => c.date === '2026-11-01')!.outOfRange).toBe(false)
   })
 })
 
