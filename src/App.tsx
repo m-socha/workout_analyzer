@@ -1,6 +1,7 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Heatmap } from './components/Heatmap'
 import { Legend } from './components/Legend'
+import { LookupPanel } from './components/LookupPanel'
 import { MovementTable } from './components/MovementTable'
 import { Segmented } from './components/Segmented'
 import { StatsStrip } from './components/StatsStrip'
@@ -9,7 +10,7 @@ import { useWorkouts } from './data/useWorkouts'
 import { buildCalendar } from './view/calendar'
 import { locationColors } from './view/colors'
 import { buildLegend, sessionsBetween } from './view/legend'
-import { buildMovementRows } from './view/movements'
+import { buildMovementDetail, buildMovementRows, filterRows } from './view/movements'
 import { buildStats } from './view/stats'
 import { rangeStart, useViewState, type ColorBy, type RangeId } from './view/state'
 
@@ -26,6 +27,7 @@ const RANGE_OPTIONS: { value: RangeId; label: string }[] = [
 ]
 
 const RANGE_LABELS: Record<RangeId, string> = { '30d': 'LAST 30 DAYS', '90d': 'LAST 90 DAYS', year: 'YEAR TO DATE' }
+const RANGE_SHORT: Record<RangeId, string> = { '30d': '30D', '90d': '90D', year: 'YTD' }
 
 export default function App() {
   const { model, loading, error } = useWorkouts()
@@ -47,6 +49,19 @@ export default function App() {
       inRange,
     }
   }, [model, year, today, start, view.colorBy, movement])
+
+  const [query, setQuery] = useState('')
+  const rows = useMemo(() => (derived ? filterRows(derived.rows, query) : []), [derived, query])
+  const detail = useMemo(() => (model && movement ? buildMovementDetail(model, movement, start, today) : null), [model, movement, start, today])
+
+  // Esc clears the highlighted movement, unless it's clearing the search box.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !(e.target instanceof HTMLInputElement && e.target.value)) setView({ movement: null })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [setView])
 
   return (
     <main className="page">
@@ -73,11 +88,19 @@ export default function App() {
           </section>
           <div className="lower">
             <MovementTable
-              rows={derived.rows}
+              rows={rows}
               selected={movement}
               rangeLabel={RANGE_LABELS[view.range]}
-              emptyMessage="No movements logged in this range."
+              emptyMessage={query ? `Nothing matches “${query}” in this range.` : 'No movements logged in this range.'}
               onSelect={(id) => setView({ movement: id })}
+            />
+            <LookupPanel
+              query={query}
+              onQuery={setQuery}
+              onSubmit={() => rows[0] && setView({ movement: rows[0].id })}
+              detail={detail}
+              rangeLabel={RANGE_SHORT[view.range]}
+              onClear={() => setView({ movement: null })}
             />
           </div>
         </>
