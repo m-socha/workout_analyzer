@@ -41,7 +41,7 @@ export function LookupPanel({ query, onQuery, onSubmit, detail, rangeLabel, onCl
             <div className="lookup__titles">
               <span className="lookup__flag">● HIGHLIGHTED ON CALENDAR</span>
               <span className="lookup__name">
-                <span className="dot" style={{ background: detail.color }} />
+                <span className={detail.neutral ? 'dot dot--hollow' : 'dot'} style={{ background: detail.color }} />
                 {detail.name}
               </span>
             </div>

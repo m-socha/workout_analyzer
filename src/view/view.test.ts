@@ -148,8 +148,10 @@ describe('movement rows and detail', () => {
     expect(rows[0].share).toBe(100)
   })
 
-  it('colors abs neutral', () => {
-    expect(rows.find((r) => r.id === 'cable-crunch')!.color).toBe(NEUTRAL_COLOR)
+  it('colors abs neutral and marks them hollow', () => {
+    const abs = rows.find((r) => r.id === 'cable-crunch')!
+    expect(abs).toMatchObject({ color: NEUTRAL_COLOR, neutral: true })
+    expect(rows.find((r) => r.id === 'lat-pulldown')!.neutral).toBe(false)
   })
 
   it('filters by every word, any order, keeping ranks', () => {

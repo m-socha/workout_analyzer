@@ -7,6 +7,8 @@ export interface MovementRow {
   id: string
   name: string
   color: string
+  /** Abs and unknown movements: drawn hollow, since their gray isn't distinct by color alone. */
+  neutral: boolean
   /** Sessions in range that included it. */
   count: number
   /** Count as a percentage of the most frequent movement's. */
@@ -20,11 +22,16 @@ export interface MovementDetail {
   id: string
   name: string
   color: string
+  neutral: boolean
   inRange: number
   allTime: number
   first: string
   lastAgo: string
   avgGap: string
+}
+
+function isNeutral(m: Movement | undefined): boolean {
+  return !m?.class || m.class === 'neutral'
 }
 
 export function movementColor(m: Movement | undefined): string {
@@ -49,7 +56,7 @@ export function buildMovementRows(model: Model, inRange: Session[], today: ISODa
   return [...stats]
     .map(([id, st]) => {
       const m = model.movements.get(id)
-      return { id, name: m?.name ?? id, color: movementColor(m), count: st.count, share: (st.count / max) * 100, lastAgo: daysAgo(daysBetween(st.last, today)), rank: 0 }
+      return { id, name: m?.name ?? id, color: movementColor(m), neutral: isNeutral(m), count: st.count, share: (st.count / max) * 100, lastAgo: daysAgo(daysBetween(st.last, today)), rank: 0 }
     })
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
     .map((row, i) => ({ ...row, rank: i + 1 }))
@@ -75,6 +82,7 @@ export function buildMovementDetail(model: Model, id: string, start: ISODate, to
     id,
     name: movement.name,
     color: movementColor(movement),
+    neutral: isNeutral(movement),
     inRange: dates.filter((d) => d >= start).length,
     allTime: dates.length,
     first: formatDay(dates[0]),

@@ -218,8 +218,11 @@ input {
   opacity: 0.45;
 }
 
+/* A dark gap keeps the ring readable against any cell color. */
 .heatmap__day--hit {
-  box-shadow: 0 0 0 2px var(--accent);
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--accent);
 }
 
 /* Months fill in one after another on first draw. */
@@ -359,8 +362,10 @@ input {
   animation: blink 0.9s steps(2, jump-none) infinite;
 }
 
+/* Offline is hollow, so it doesn't depend on telling lime from orange. */
 .sync--stale .sync__dot {
-  background: #ff9845;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--muted);
 }
 
 .sync .ghost-button:disabled {
@@ -473,6 +478,11 @@ input {
   width: 8px;
   height: 8px;
   flex-shrink: 0;
+}
+
+.dot.dot--hollow {
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1.5px var(--muted);
 }
 
 .ghost-button {

@@ -36,7 +36,7 @@ export function MovementTable({ rows, selected, rangeLabel, emptyMessage, onSele
           >
             <span className="movements__rank">{String(r.rank).padStart(2, '0')}</span>
             <span className="movements__name">
-              <span className="dot" style={{ background: r.color }} />
+              <span className={r.neutral ? 'dot dot--hollow' : 'dot'} style={{ background: r.color }} />
               <span className="movements__label">{r.name}</span>
             </span>
             <span className="movements__bar">

@@ -49,6 +49,24 @@ Judgment calls made while building, so they can be reviewed and reversed.
 - **Unreadable rows don't block the page.** They're listed in a collapsible
   strip at the top with tab and row number.
 
+## Colors
+
+- **The palette is chosen for red-green colorblindness** (I'm colorblind;
+  blue vs purple is also hard). Every color pair was checked by simulating
+  protan and deutan vision (Machado 2009) and measuring distance in OKLab;
+  the activity palette's closest pair stays about 15.6 apart (target
+  15+), and the categories (blue vs yellow) 34+. No purples anywhere.
+- **Families still read as families:** lifting is cyan → azure → deep teal,
+  cardio is yellow → tan → dark mustard, stepping light to dark so lightness
+  alone separates them.
+- **Shape backs up color where no color works:** no gray is distinct from all
+  six activity colors, so ab movements get hollow dots and unclassified days
+  are striped. The highlight ring has a dark gap so it shows on any cell, and
+  the offline status dot is hollow instead of orange.
+- **Locations** use a separately searched 6-color palette; a 7th location
+  reuses colors from the start. With more locations, consider folding rare
+  ones into "Other".
+
 ## Tooling
 
 - **SheetJS** is installed from `cdn.sheetjs.com`; the npm registry copy is

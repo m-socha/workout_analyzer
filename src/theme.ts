@@ -1,25 +1,31 @@
 import type { ActivityId, CategoryId } from './data/catalog'
 
-/**
- * Lifting is blues, cardio is oranges. Within each family the shades step in
- * lightness too, so they stay distinguishable without relying on hue.
+/*
+ * Picked for red-green colorblindness (protan/deutan) as well as normal
+ * vision: every pair stays clearly apart when simulated (Machado 2009
+ * models, compared in OKLab). Lifting is blues, cardio is yellows/browns,
+ * each family stepping from light to dark. No purples: they read as blue.
  */
+
 export const ACTIVITY_COLORS: Record<ActivityId, string> = {
-  push: '#B3C8FF',
-  pull: '#6F93FF',
-  legs: '#4058E8',
-  biking: '#FFD08A',
-  hiking: '#FF9845',
-  pickleball: '#F0662A',
+  push: '#94ECFF',
+  pull: '#24A6FF',
+  legs: '#147392',
+  biking: '#FFDB33',
+  hiking: '#E89E6B',
+  pickleball: '#916200',
 }
 
 export const CATEGORY_COLORS: Record<CategoryId, string> = {
-  lifting: '#7F9CFF',
-  cardio: '#FF9A4D',
+  lifting: '#24A6FF',
+  cardio: '#FFDB33',
 }
 
-/** Locations get these in order of how often they're used. */
-export const LOCATION_PALETTE = ['#7F9CFF', '#FF9A4D', '#4FD1A5', '#E5C454', '#F472B6', '#B39BFF', '#5EC8E5', '#E07A5F']
+/** Locations get these in order of how often they're used; the first ones are the most distinct. */
+export const LOCATION_PALETTE = ['#FFB800', '#4B68BE', '#8CB1E6', '#809B6D', '#E5D9DA', '#686867']
 
-/** Unclassified sessions and neutral (ab) movements. */
+/** Neutral (ab) movements. No gray is distinct from every color above, so neutral dots are also drawn hollow. */
 export const NEUTRAL_COLOR = '#8E98A5'
+
+/** Unclassified days are striped rather than relying on a color. */
+export const UNCLASSIFIED_FILL = `repeating-linear-gradient(135deg, ${NEUTRAL_COLOR} 0 3px, transparent 3px 6px)`
