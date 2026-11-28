@@ -1,8 +1,9 @@
-import { useRef, useState, type CSSProperties, type MouseEvent } from 'react'
-import { formatDay } from '../data/dates'
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react'
+import { addDays, formatDay, type ISODate } from '../data/dates'
 import { sessionLabel, type Calendar, type DayCell } from '../view/calendar'
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+const ARROW_STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }
 
 function cellClass(cell: DayCell): string {
   const classes = ['heatmap__day', `heatmap__day--${cell.state}`]
@@ -11,6 +12,11 @@ function cellClass(cell: DayCell): string {
   if (cell.dimmed) classes.push('heatmap__day--dimmed')
   if (cell.highlighted) classes.push('heatmap__day--hit')
   return classes.join(' ')
+}
+
+function cellLabel(cell: DayCell): string {
+  const what = cell.sessions.length ? cell.sessions.map(sessionLabel).join(' and ') : cell.state === 'future' ? 'upcoming' : 'rest day'
+  return `${formatDay(cell.date)}: ${what}${cell.highlighted ? ', highlighted' : ''}`
 }
 
 interface Tip {
@@ -23,11 +29,17 @@ interface Tip {
 interface Props {
   calendar: Calendar
   summary: string
+  today: ISODate
+  onOpen: (date: ISODate) => void
 }
 
-export function Heatmap({ calendar, summary }: Props) {
+export function Heatmap({ calendar, summary, today, onOpen }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [tip, setTip] = useState<Tip | null>(null)
+  // Roving focus: one day is in the tab order; arrow keys move it.
+  const [cursor, setCursor] = useState<ISODate | null>(null)
+  const days = calendar.months.flatMap((m) => m.days.filter((d): d is DayCell => d !== null))
+  const tabbable = cursor ?? days.find((d) => d.date === today)?.date ?? days[0]?.date
 
   const onOver = (e: MouseEvent) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-m]')
@@ -39,26 +51,48 @@ export function Heatmap({ calendar, summary }: Props) {
     setTip({ cell, x, y: r.top - outer.top, flip: x > outer.width - 200 })
   }
 
+  const onKeyDown = (e: KeyboardEvent) => {
+    const step = ARROW_STEPS[e.key]
+    const from = (e.target as HTMLElement).dataset.date
+    if (!step || !from) return
+    const target = box.current?.querySelector<HTMLButtonElement>(`[data-date="${addDays(from, step)}"]`)
+    if (!target) return
+    e.preventDefault()
+    setCursor(target.dataset.date!)
+    target.focus()
+  }
+
   return (
-    <div className="heatmap" ref={box} role="img" aria-label={summary} onMouseLeave={() => setTip(null)}>
-      <div className="heatmap__months" aria-hidden="true" onMouseOver={onOver}>
+    <div className="heatmap" ref={box} role="group" aria-label={`Calendar, ${summary}`} onMouseLeave={() => setTip(null)}>
+      <div className="heatmap__months" onMouseOver={onOver} onKeyDown={onKeyDown}>
         {calendar.months.map((month, m) => (
-          <div key={month.label} className="heatmap__month" style={{ '--m': m } as CSSProperties}>
-            <span className="heatmap__month-name">{month.label}</span>
+          <div key={month.label} className="heatmap__month" role="group" aria-label={month.label} style={{ '--m': m } as CSSProperties}>
+            <span className="heatmap__month-name" aria-hidden="true">
+              {month.label}
+            </span>
             <div className="heatmap__grid">
               {WEEKDAYS.map((d, i) => (
-                <span key={i} className="heatmap__weekday">
+                <span key={i} className="heatmap__weekday" aria-hidden="true">
                   {d}
                 </span>
               ))}
               {month.days.map((cell, d) =>
                 cell ? (
-                  <div
+                  <button
                     key={d}
+                    type="button"
                     data-m={m}
                     data-d={d}
+                    data-date={cell.date}
+                    tabIndex={cell.date === tabbable ? 0 : -1}
+                    aria-label={cellLabel(cell)}
                     className={cellClass(cell)}
                     style={cell.state === 'active' ? { background: cell.background } : undefined}
+                    onClick={() => {
+                      setTip(null)
+                      setCursor(cell.date)
+                      onOpen(cell.date)
+                    }}
                   />
                 ) : (
                   <div key={d} className="heatmap__day heatmap__day--pad" />
@@ -80,6 +114,7 @@ export function Heatmap({ calendar, summary }: Props) {
           ) : (
             <span className="heatmap__tip-line heatmap__tip-line--quiet">{tip.cell.state === 'future' ? 'Upcoming' : 'Rest day'}</span>
           )}
+          <span className="heatmap__tip-cta">CLICK FOR DETAILS</span>
         </div>
       )}
     </div>

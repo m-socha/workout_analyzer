@@ -189,9 +189,19 @@ input {
 }
 
 .heatmap__day {
+  display: block;
+  width: 100%;
   aspect-ratio: 1;
+  padding: 0;
+  border: 0;
   border-radius: 1px;
+  background: transparent;
+  cursor: pointer;
   transition: opacity 160ms ease, box-shadow 160ms ease;
+}
+
+.heatmap__day--pad {
+  cursor: default;
 }
 
 .heatmap__day--rest {
@@ -286,9 +296,208 @@ input {
   color: var(--muted);
 }
 
+.heatmap__tip-cta {
+  margin-top: 2px;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+}
+
+/* Day panel: a drawer on the right, a bottom sheet on phones. */
+.day {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(440px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  overflow-y: auto;
+  animation: day-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.day::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+
+@keyframes day-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+.day__inner {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.day__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.day__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.day__title {
+  margin: 0;
+  outline: none;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.day__nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.day__nav .ghost-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.day__hint {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--faint);
+}
+
+.day__empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.day__session {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.day__session + .day__session {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.day__session-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.day__swatch {
+  width: 12px;
+  height: 12px;
+}
+
+.day__activity {
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.day__gym {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.day__entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.day__entries li {
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.day__entry {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.day__entry:hover {
+  background: var(--accent-wash);
+}
+
+.day__entry-name {
+  flex: 1;
+}
+
+.day__sets {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.day__notes {
+  margin: -4px 0 0;
+  padding: 0 8px 12px 26px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+  white-space: pre-line;
+}
+
+@media (max-width: 640px) {
+  .day__hint {
+    visibility: hidden;
+  }
+
+  .day {
+    inset: auto 0 0 0;
+    width: 100vw;
+    height: auto;
+    max-height: 85dvh;
+    border-left: 0;
+    border-top: 1px solid var(--line-strong);
+    animation-name: day-up;
+  }
+
+  @keyframes day-up {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .heatmap__day,
-  .sync__dot {
+  .sync__dot,
+  .day {
     animation: none !important;
     transition: none;
   }

@@ -46,9 +46,12 @@ Judgment calls made while building, so they can be reviewed and reversed.
   changes. It's stored in the URL as `focus=`.
 - **Search text isn't in the URL**; the selected movement, color mode and
   range are. Enter selects the top match; Esc clears the selection.
-- **Day details are a hover tooltip**, so they're mouse-only. Keyboard and
-  screen-reader users get the per-range summary but can't inspect a single
-  day. Worth fixing if anyone but me uses this.
+- **Days open a day panel** (a drawer on desktop, a bottom sheet on phones)
+  with each session's movements, sets and notes; ← → step between workout
+  days, skipping rest days, and clicking a movement highlights it. The open
+  day is in the URL as `day=`. Hover still shows a quick tooltip.
+- **The calendar is keyboard-usable:** days are buttons with a single tab
+  stop; arrow keys move by day/week and Enter opens the panel.
 - **On phones** the months sit two across with no sideways scrolling, and the
   lookup panel moves above the movement table.
 - **Unreadable rows don't block the page.** They're listed in a collapsible

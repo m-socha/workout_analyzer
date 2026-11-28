@@ -4,6 +4,7 @@ import { buildModel, type Session } from '../data/model'
 import { parseWorkbook } from '../data/parse'
 import { ACTIVITY_COLORS, CATEGORY_COLORS, NEUTRAL_COLOR } from '../theme'
 import { buildCalendar, hasMovement, type Calendar, type DayCell } from './calendar'
+import { buildDayDetail } from './day'
 import { fill, locationColors } from './colors'
 import { buildLegend, legendFocusKeys, matchesFocus, sessionsBetween } from './legend'
 import { buildMovementDetail, buildMovementRows, filterRows } from './movements'
@@ -130,14 +131,14 @@ describe('buildLegend', () => {
 
 describe('view state', () => {
   it('round-trips through the URL and drops defaults', () => {
-    const view = { colorBy: 'location' as const, range: '90d' as const, movement: 'lat-pulldown', focus: 'location:Big Iron' }
-    expect(serializeViewState(view)).toBe('?color=location&range=90d&movement=lat-pulldown&focus=location%3ABig+Iron')
+    const view = { colorBy: 'location' as const, range: '90d' as const, movement: 'lat-pulldown', focus: 'location:Big Iron', day: '2026-03-03' }
+    expect(serializeViewState(view)).toBe('?color=location&range=90d&movement=lat-pulldown&focus=location%3ABig+Iron&day=2026-03-03')
     expect(parseViewState(serializeViewState(view))).toEqual(view)
     expect(serializeViewState(parseViewState(''))).toBe('')
   })
 
   it('ignores junk values', () => {
-    expect(parseViewState('?color=rainbow&range=forever')).toMatchObject({ colorBy: 'activity', range: 'year' })
+    expect(parseViewState('?color=rainbow&range=forever&day=tuesday')).toMatchObject({ colorBy: 'activity', range: 'year', day: null })
   })
 
   it('computes range starts', () => {
@@ -196,5 +197,31 @@ describe('movement rows and detail', () => {
     expect(d).toMatchObject({ name: 'Lat pulldown', allTime: 40, first: 'Sun, Jan 4' })
     expect(d.inRange).toBeLessThan(d.allTime)
     expect(buildMovementDetail(model, 'nope', '2026-01-01', TODAY)).toBeNull()
+  })
+})
+
+describe('buildDayDetail', () => {
+  it('lists every session and movement with sets and notes', () => {
+    const d = buildDayDetail(model, '2026-03-03')
+    expect(d.sessions.map((s) => [s.activity, s.gym])).toEqual([
+      ['Pull', 'Big Iron'],
+      ['Biking', 'Big Iron'],
+    ])
+    expect(d.sessions[0].entries[0]).toMatchObject({ name: 'Kneeling single-arm cable lat pulldown', sets: 3 })
+    expect(d.sessions[1].entries[0].notes).toContain('First time trying cardio right after workout')
+  })
+
+  it('steps to the nearest workout days, skipping rest days', () => {
+    const d = buildDayDetail(model, '2026-01-03')
+    expect(d.sessions).toEqual([])
+    expect([d.prev, d.next]).toEqual(['2026-01-02', '2026-01-04'])
+    expect(buildDayDetail(model, '2026-01-01').prev).toBeNull()
+    expect(buildDayDetail(model, '2026-11-24').next).toBeNull()
+  })
+
+  it('marks ab movements neutral and keeps the trail name for hikes', () => {
+    expect(buildDayDetail(model, '2026-01-01').sessions[0].entries.at(-1)).toMatchObject({ name: 'Suspended leg raise', neutral: true })
+    const hike = model.sessions.find((s) => s.activity === 'hiking')!
+    expect(buildDayDetail(model, hike.date).sessions[0].gym).toBe(hike.gymRaw)
   })
 })

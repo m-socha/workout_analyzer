@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { DayPanel } from './components/DayPanel'
 import { Heatmap } from './components/Heatmap'
 import { IssuesStrip } from './components/IssuesStrip'
 import { Legend } from './components/Legend'
@@ -12,6 +13,7 @@ import { buildModel } from './data/model'
 import { SHEET_EDIT_URL } from './data/source'
 import { useWorkouts } from './data/useWorkouts'
 import { buildCalendar, hasMovement } from './view/calendar'
+import { buildDayDetail } from './view/day'
 import { locationColors } from './view/colors'
 import { buildLegend, legendFocusKeys, matchesFocus, sessionsBetween } from './view/legend'
 import { buildMovementDetail, buildMovementRows, filterRows } from './view/movements'
@@ -69,10 +71,13 @@ export default function App() {
   const rows = useMemo(() => filterRows(derived.rows, query), [derived, query])
   const detail = useMemo(() => (model && movement ? buildMovementDetail(model, movement, start, today) : null), [model, movement, start, today])
 
-  // Esc clears any highlight, unless it's clearing the search box.
+  const dayDetail = useMemo(() => (model && view.day ? buildDayDetail(model, view.day) : null), [model, view.day])
+
+  // Esc clears any highlight, unless it's clearing the search box or closing the day panel.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !(e.target instanceof HTMLInputElement && e.target.value)) setView({ movement: null, focus: null })
+      if (e.key !== 'Escape' || (e.target instanceof Element && e.target.closest('dialog'))) return
+      if (!(e.target instanceof HTMLInputElement && e.target.value)) setView({ movement: null, focus: null })
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -108,7 +113,13 @@ export default function App() {
       </div>
 
       <section className="calendar" aria-label="Calendar" aria-busy={firstLoad}>
-        <Heatmap key={firstLoad ? 'empty' : 'loaded'} calendar={calendar} summary={`${derived.inRange.length} sessions in range`} />
+        <Heatmap
+          key={firstLoad ? 'empty' : 'loaded'}
+          calendar={calendar}
+          summary={`${derived.inRange.length} sessions in range`}
+          today={today}
+          onOpen={(day) => setView({ day })}
+        />
         {model && <Legend groups={derived.legend} focus={focus} onFocus={(f) => setView({ focus: f, movement: null })} />}
       </section>
 
@@ -130,6 +141,16 @@ export default function App() {
             onClear={() => setView({ movement: null })}
           />
         </div>
+      )}
+
+      {dayDetail && (
+        <DayPanel
+          detail={dayDetail}
+          isFuture={dayDetail.date > today}
+          onClose={() => setView({ day: null })}
+          onGo={(day) => setView({ day })}
+          onPickMovement={(id) => setView({ movement: id, focus: null, day: null })}
+        />
       )}
 
       <footer className="footer">
