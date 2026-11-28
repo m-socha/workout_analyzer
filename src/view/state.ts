@@ -9,11 +9,13 @@ export interface ViewState {
   range: RangeId
   /** Selected movement id, highlighted on the calendar. */
   movement: string | null
+  /** Selected legend entry (`activity:legs`, `category:lifting`, `location:Big Iron`), highlighted on the calendar. */
+  focus: string | null
 }
 
 const COLOR_BYS: ColorBy[] = ['category', 'activity', 'location']
 const RANGES: RangeId[] = ['30d', '90d', 'year']
-export const DEFAULT_VIEW: ViewState = { colorBy: 'activity', range: 'year', movement: null }
+export const DEFAULT_VIEW: ViewState = { colorBy: 'activity', range: 'year', movement: null, focus: null }
 
 export function rangeStart(range: RangeId, today: ISODate): ISODate {
   if (range === '30d') return addDays(today, -29)
@@ -29,6 +31,7 @@ export function parseViewState(search: string): ViewState {
     colorBy: COLOR_BYS.includes(colorBy) ? colorBy : DEFAULT_VIEW.colorBy,
     range: RANGES.includes(range) ? range : DEFAULT_VIEW.range,
     movement: params.get('movement') || null,
+    focus: params.get('focus') || null,
   }
 }
 
@@ -37,6 +40,7 @@ export function serializeViewState(view: ViewState): string {
   if (view.colorBy !== DEFAULT_VIEW.colorBy) params.set('color', view.colorBy)
   if (view.range !== DEFAULT_VIEW.range) params.set('range', view.range)
   if (view.movement) params.set('movement', view.movement)
+  if (view.focus) params.set('focus', view.focus)
   const s = params.toString()
   return s ? `?${s}` : ''
 }

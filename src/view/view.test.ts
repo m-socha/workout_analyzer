@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { buildModel, type Session } from '../data/model'
 import { parseWorkbook } from '../data/parse'
 import { ACTIVITY_COLORS, CATEGORY_COLORS, NEUTRAL_COLOR } from '../theme'
-import { buildCalendar, type Calendar, type DayCell } from './calendar'
+import { buildCalendar, hasMovement, type Calendar, type DayCell } from './calendar'
 import { fill, locationColors } from './colors'
-import { buildLegend, sessionsBetween } from './legend'
+import { buildLegend, legendFocusKeys, matchesFocus, sessionsBetween } from './legend'
 import { buildMovementDetail, buildMovementRows, filterRows } from './movements'
 import { buildStats, longestBreak } from './stats'
 import { parseViewState, rangeStart, serializeViewState } from './state'
@@ -17,7 +17,7 @@ const locColors = locationColors(model)
 const TODAY = '2026-11-26'
 
 function calendar(overrides: Partial<Parameters<typeof buildCalendar>[0]> = {}) {
-  return buildCalendar({ model, year: 2026, today: TODAY, colorBy: 'activity', rangeStart: '2026-01-01', movement: null, locColors, ...overrides })
+  return buildCalendar({ model, year: 2026, today: TODAY, colorBy: 'activity', rangeStart: '2026-01-01', highlight: null, locColors, ...overrides })
 }
 
 function cellsOf(cal: Calendar): DayCell[] {
@@ -62,10 +62,19 @@ describe('buildCalendar', () => {
   })
 
   it('highlights days with the selected movement and dims the rest', () => {
-    const hl = cellsOf(calendar({ movement: 'lat-pulldown' }))
+    const hl = cellsOf(calendar({ highlight: hasMovement('lat-pulldown') }))
     // 40 Lat pulldown rows in the sheet, never twice on one day.
     expect(hl.filter((c) => c.highlighted)).toHaveLength(40)
     expect(hl.find((c) => c.date === '2026-01-01')!.dimmed).toBe(true)
+  })
+
+  it('highlights days matching a legend entry', () => {
+    const legs = cellsOf(calendar({ highlight: matchesFocus('activity:legs') }))
+    // 16 leg days in the 2026-11-26 snapshot.
+    expect(legs.filter((c) => c.highlighted)).toHaveLength(16)
+    // The Mar 3 double day matches either of its sessions.
+    const bike = cellsOf(calendar({ highlight: matchesFocus('activity:biking') }))
+    expect(bike.find((c) => c.date === '2026-03-03')!.highlighted).toBe(true)
   })
 
   it('flags days before the range start', () => {
@@ -90,6 +99,27 @@ describe('buildLegend', () => {
     expect(cats.items.reduce((n, i) => n + i.count, 0)).toBe(recent.length)
   })
 
+  it('gives every entry a focus key that selects exactly its sessions', () => {
+    for (const colorBy of ['activity', 'category', 'location'] as const) {
+      const groups = buildLegend(model.sessions, colorBy, locColors)
+      for (const item of groups.flatMap((g) => g.items)) {
+        expect(model.sessions.filter(matchesFocus(item.id)!).length).toBe(item.count)
+      }
+    }
+  })
+
+  it('lets nested group titles select their whole category', () => {
+    const keys = legendFocusKeys(buildLegend(model.sessions, 'activity', locColors))
+    expect(keys.has('category:lifting')).toBe(true)
+    expect(model.sessions.filter(matchesFocus('category:lifting')!).length).toBe(model.sessions.filter((s) => s.category === 'lifting').length)
+    expect(legendFocusKeys(buildLegend(model.sessions, 'location', locColors)).has('category:lifting')).toBe(false)
+  })
+
+  it('rejects malformed focus keys', () => {
+    expect(matchesFocus('legs')).toBeNull()
+    expect(matchesFocus('color:red')).toBeNull()
+  })
+
   it('orders locations by use and folds trails together', () => {
     const [locs] = buildLegend(model.sessions, 'location', locColors)
     expect(locs.items[0].name).toBe('Big Iron')
@@ -100,8 +130,8 @@ describe('buildLegend', () => {
 
 describe('view state', () => {
   it('round-trips through the URL and drops defaults', () => {
-    const view = { colorBy: 'location' as const, range: '90d' as const, movement: 'lat-pulldown' }
-    expect(serializeViewState(view)).toBe('?color=location&range=90d&movement=lat-pulldown')
+    const view = { colorBy: 'location' as const, range: '90d' as const, movement: 'lat-pulldown', focus: 'location:Big Iron' }
+    expect(serializeViewState(view)).toBe('?color=location&range=90d&movement=lat-pulldown&focus=location%3ABig+Iron')
     expect(parseViewState(serializeViewState(view))).toEqual(view)
     expect(serializeViewState(parseViewState(''))).toBe('')
   })

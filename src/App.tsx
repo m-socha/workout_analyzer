@@ -11,9 +11,9 @@ import { localToday } from './data/dates'
 import { buildModel } from './data/model'
 import { SHEET_EDIT_URL } from './data/source'
 import { useWorkouts } from './data/useWorkouts'
-import { buildCalendar } from './view/calendar'
+import { buildCalendar, hasMovement } from './view/calendar'
 import { locationColors } from './view/colors'
-import { buildLegend, sessionsBetween } from './view/legend'
+import { buildLegend, legendFocusKeys, matchesFocus, sessionsBetween } from './view/legend'
 import { buildMovementDetail, buildMovementRows, filterRows } from './view/movements'
 import { buildStats } from './view/stats'
 import { rangeStart, useViewState, type ColorBy, type RangeId } from './view/state'
@@ -49,22 +49,30 @@ export default function App() {
     const locColors = locationColors(m)
     const inRange = sessionsBetween(m, start, today)
     return {
-      calendar: buildCalendar({ model: m, year, today, colorBy: view.colorBy, rangeStart: start, movement, locColors }),
+      model: m,
+      locColors,
       legend: buildLegend(inRange, view.colorBy, locColors),
       stats: buildStats(m, inRange, start, today),
       rows: buildMovementRows(m, inRange, today),
       inRange,
     }
-  }, [model, year, today, start, view.colorBy, movement])
+  }, [model, today, start, view.colorBy])
+
+  // A legend entry only counts while the current legend offers it.
+  const focus = view.focus && legendFocusKeys(derived.legend).has(view.focus) ? view.focus : null
+  const calendar = useMemo(() => {
+    const highlight = movement ? hasMovement(movement) : focus ? matchesFocus(focus) : null
+    return buildCalendar({ model: derived.model, year, today, colorBy: view.colorBy, rangeStart: start, highlight, locColors: derived.locColors })
+  }, [derived, year, today, view.colorBy, start, movement, focus])
 
   const [query, setQuery] = useState('')
   const rows = useMemo(() => filterRows(derived.rows, query), [derived, query])
   const detail = useMemo(() => (model && movement ? buildMovementDetail(model, movement, start, today) : null), [model, movement, start, today])
 
-  // Esc clears the highlighted movement, unless it's clearing the search box.
+  // Esc clears any highlight, unless it's clearing the search box.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !(e.target instanceof HTMLInputElement && e.target.value)) setView({ movement: null })
+      if (e.key === 'Escape' && !(e.target instanceof HTMLInputElement && e.target.value)) setView({ movement: null, focus: null })
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -95,13 +103,13 @@ export default function App() {
       <StatsStrip stats={model ? derived.stats : derived.stats.map((s) => ({ ...s, value: '—', sub: ' ' }))} />
 
       <div className="controls">
-        <Segmented label="COLOR" options={COLOR_OPTIONS} value={view.colorBy} onChange={(colorBy) => setView({ colorBy })} />
+        <Segmented label="COLOR" options={COLOR_OPTIONS} value={view.colorBy} onChange={(colorBy) => setView({ colorBy, focus: null })} />
         <Segmented label="RANGE" options={RANGE_OPTIONS} value={view.range} onChange={(range) => setView({ range })} />
       </div>
 
       <section className="calendar" aria-label="Calendar" aria-busy={firstLoad}>
-        <Heatmap key={firstLoad ? 'empty' : 'loaded'} calendar={derived.calendar} summary={`${derived.inRange.length} sessions in range`} />
-        {model && <Legend groups={derived.legend} />}
+        <Heatmap key={firstLoad ? 'empty' : 'loaded'} calendar={calendar} summary={`${derived.inRange.length} sessions in range`} />
+        {model && <Legend groups={derived.legend} focus={focus} onFocus={(f) => setView({ focus: f, movement: null })} />}
       </section>
 
       {model && (
@@ -111,12 +119,12 @@ export default function App() {
             selected={movement}
             rangeLabel={RANGE_LABELS[view.range]}
             emptyMessage={query ? `Nothing matches “${query}” in this range.` : 'No movements logged in this range.'}
-            onSelect={(id) => setView({ movement: id })}
+            onSelect={(id) => setView({ movement: id, focus: null })}
           />
           <LookupPanel
             query={query}
             onQuery={setQuery}
-            onSubmit={() => rows[0] && setView({ movement: rows[0].id })}
+            onSubmit={() => rows[0] && setView({ movement: rows[0].id, focus: null })}
             detail={detail}
             rangeLabel={RANGE_SHORT[view.range]}
             onClear={() => setView({ movement: null })}

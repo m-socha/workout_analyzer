@@ -16,9 +16,9 @@ export interface DayCell {
   background: string
   /** Before the selected range starts. */
   outOfRange: boolean
-  /** Contains the selected movement. */
+  /** Has a session matching the highlight. */
   highlighted: boolean
-  /** A movement is selected and this day doesn't contain it. */
+  /** Something is highlighted and this day has no match. */
   dimmed: boolean
 }
 
@@ -42,7 +42,8 @@ export interface CalendarInput {
   today: ISODate
   colorBy: ColorBy
   rangeStart: ISODate
-  movement: string | null
+  /** Sessions to highlight (a movement or a legend entry); `null` highlights nothing. */
+  highlight: ((s: Session) => boolean) | null
   locColors: Map<string, string>
 }
 
@@ -51,7 +52,11 @@ export function sessionLabel(s: Session): string {
   return `${what} · ${s.gymRaw || s.location}`
 }
 
-export function buildCalendar({ model, year, today, colorBy, rangeStart, movement, locColors }: CalendarInput): Calendar {
+export function hasMovement(movement: string): (s: Session) => boolean {
+  return (s) => s.entries.some((e) => e.movementId === movement)
+}
+
+export function buildCalendar({ model, year, today, colorBy, rangeStart, highlight, locColors }: CalendarInput): Calendar {
   const months: CalendarMonth[] = []
   for (let m = 1; m <= 12; m++) {
     const first = `${year}-${String(m).padStart(2, '0')}-01`
@@ -60,7 +65,7 @@ export function buildCalendar({ model, year, today, colorBy, rangeStart, movemen
       const sessions = model.byDate.get(date) ?? []
       const state: DayState = date > today ? 'future' : sessions.length ? 'active' : 'rest'
       const colors = [...new Set(sessions.flatMap((s) => sessionColors(s, colorBy, locColors)))]
-      const highlighted = movement !== null && sessions.some((s) => s.entries.some((e) => e.movementId === movement))
+      const highlighted = highlight !== null && sessions.some(highlight)
       days.push({
         date,
         state,
@@ -69,7 +74,7 @@ export function buildCalendar({ model, year, today, colorBy, rangeStart, movemen
         background: fill(colors),
         outOfRange: date < rangeStart,
         highlighted,
-        dimmed: movement !== null && !highlighted,
+        dimmed: highlight !== null && !highlighted,
       })
     }
     while (days.length % 7) days.push(null)

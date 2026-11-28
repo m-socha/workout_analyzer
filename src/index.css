@@ -306,7 +306,7 @@ input {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: 4px 6px;
   font-size: 12px;
 }
 
@@ -314,6 +314,7 @@ input {
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  margin-right: 4px;
 }
 
 .legend__arrow {
@@ -323,6 +324,31 @@ input {
 .legend__items {
   display: contents;
   list-style: none;
+}
+
+.legend__items li {
+  display: flex;
+}
+
+/* Legend entries are toggles that highlight their days on the calendar. */
+.legend__button {
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.legend__button:hover {
+  border-color: var(--line-strong);
+}
+
+.legend__button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+  color: var(--text);
 }
 
 .legend__item {
@@ -335,6 +361,7 @@ input {
 .legend__swatch {
   width: 10px;
   height: 10px;
+  background: var(--swatch);
 }
 
 .legend__count {

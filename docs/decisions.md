@@ -39,6 +39,11 @@ Judgment calls made while building, so they can be reviewed and reversed.
   session counts once.
 - **The fifth stat is "Last leg day"**, partly as a nudge. Easy to swap in
   `src/view/stats.ts`.
+- **Legend entries are highlight toggles.** Clicking one (or a nested group
+  title like "Lifting ›") highlights its days the same way a movement does.
+  Only one highlight at a time: picking a legend entry clears the selected
+  movement and vice versa. Switching color mode clears it, since the legend
+  changes. It's stored in the URL as `focus=`.
 - **Search text isn't in the URL**; the selected movement, color mode and
   range are. Enter selects the top match; Esc clears the selection.
 - **Day details are a hover tooltip**, so they're mouse-only. Keyboard and
