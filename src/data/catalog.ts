@@ -112,6 +112,7 @@ export const MOVEMENTS: Record<string, MovementClass> = {
   'Supported pull-up': 'pull',
 
   // Legs
+  'Barbell squat': 'legs',
   'Hack squat': 'legs',
   'Hip abductor': 'legs',
   'Hip adductor': 'legs',

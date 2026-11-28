@@ -119,6 +119,10 @@ describe('lookupMovement', () => {
     expect(lookupMovement('lat PULLDOWN')).toEqual({ name: 'Lat pulldown', class: 'pull' })
   })
 
+  it('knows movements added after the fixture snapshot', () => {
+    expect(lookupMovement('Barbell squat').class).toBe('legs')
+  })
+
   it('gives every catalog movement a unique slug', () => {
     const slugs = Object.keys(MOVEMENTS).map(slugify)
     expect(new Set(slugs).size).toBe(slugs.length)
