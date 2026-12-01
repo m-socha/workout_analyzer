@@ -75,11 +75,12 @@ export function buildLegend(sessions: Session[], colorBy: ColorBy, locColors: Ma
       },
     ])
   }
+  // Places come and go, so only list the ones used in this range.
   return [
     {
       title: 'Location',
       nested: false,
-      items: [...locColors].map(([loc, color]) => ({ id: `location:${loc}`, name: loc, color, count: count((s) => s.location === loc) })),
+      items: [...locColors].map(([loc, color]) => ({ id: `location:${loc}`, name: loc, color, count: count((s) => s.location === loc) })).filter((i) => i.count > 0),
     },
   ]
 }

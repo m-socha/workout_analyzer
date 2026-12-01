@@ -140,6 +140,15 @@ describe('buildLegend', () => {
     expect(new Set(colors.values()).size).toBe(7)
   })
 
+  it('hides locations with no sessions in the range, but keeps zero activities', () => {
+    const march = sessionsBetween(model, '2026-03-01', '2026-03-31')
+    const [locs] = buildLegend(march, 'location', locColors)
+    expect(locs.items.every((i) => i.count > 0)).toBe(true)
+    expect(locs.items.map((i) => i.name)).not.toContain('Trails')
+    const acts = buildLegend(march, 'activity', locColors).flatMap((g) => g.items)
+    expect(acts.find((i) => i.name === 'Legs')!.count).toBe(0)
+  })
+
   it('orders locations by use and folds trails together', () => {
     const [locs] = buildLegend(model.sessions, 'location', locColors)
     expect(locs.items[0].name).toBe('Big Iron')
