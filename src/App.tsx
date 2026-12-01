@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { DayPanel } from './components/DayPanel'
+import { EquipmentPanel } from './components/EquipmentPanel'
 import { Heatmap } from './components/Heatmap'
 import { IssuesStrip } from './components/IssuesStrip'
 import { Legend } from './components/Legend'
@@ -14,6 +15,7 @@ import { SHEET_EDIT_URL } from './data/source'
 import { useWorkouts } from './data/useWorkouts'
 import { buildCalendar, hasMovement } from './view/calendar'
 import { buildDayDetail } from './view/day'
+import { buildEquipmentMix } from './view/equipment'
 import { locationColors } from './view/colors'
 import { buildLegend, legendFocusKeys, matchesFocus, sessionsBetween } from './view/legend'
 import { buildMovementDetail, buildMovementRows, filterRows } from './view/movements'
@@ -56,13 +58,15 @@ export default function App() {
       locColors,
       legend: buildLegend(inRange, view.colorBy, locColors),
       stats: buildStats(inRange, start, end),
+      equipment: buildEquipmentMix(inRange),
       rows: buildMovementRows(m, inRange, end, today),
       inRange,
     }
   }, [model, today, start, end, view.colorBy])
 
-  // A legend entry only counts while the current legend offers it.
-  const focus = view.focus && legendFocusKeys(derived.legend).has(view.focus) ? view.focus : null
+  // A highlight only counts while the legend or equipment panel offers it.
+  const focusKeys = new Set([...legendFocusKeys(derived.legend), ...derived.equipment.slices.map((s) => s.key)])
+  const focus = view.focus && focusKeys.has(view.focus) ? view.focus : null
   const calendar = useMemo(() => {
     const highlight = movement ? hasMovement(movement) : focus ? matchesFocus(focus) : null
     return buildCalendar({ model: derived.model, year, today, colorBy: view.colorBy, rangeStart: start, rangeEnd: end, highlight, locColors: derived.locColors })
@@ -109,7 +113,7 @@ export default function App() {
       <StatsStrip stats={model ? derived.stats : derived.stats.map((s) => ({ ...s, value: '—', sub: ' ' }))} />
 
       <div className="controls">
-        <Segmented label="COLOR" options={COLOR_OPTIONS} value={view.colorBy} onChange={(colorBy) => setView({ colorBy, focus: null })} />
+        <Segmented label="COLOR" options={COLOR_OPTIONS} value={view.colorBy} onChange={(colorBy) => setView({ colorBy, focus: focus?.startsWith('equipment:') ? focus : null })} />
         <Segmented label="RANGE" options={RANGE_OPTIONS} value={isMonthRange(range) ? null : range} onChange={(r) => setView({ range: r })} />
       </div>
 
@@ -125,6 +129,16 @@ export default function App() {
         />
         {model && <Legend groups={derived.legend} focus={focus} onFocus={(f) => setView({ focus: f, movement: null })} />}
       </section>
+
+      {model && (
+        <EquipmentPanel
+          slices={derived.equipment.slices}
+          total={derived.equipment.total}
+          rangeLabel={labels.long}
+          focus={focus}
+          onFocus={(f) => setView({ focus: f, movement: null })}
+        />
+      )}
 
       {model && (
         <div className="lower">

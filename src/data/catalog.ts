@@ -1,8 +1,9 @@
 /**
  * Hand-maintained lookup tables. This is the only place classification is
  * decided: the sheet only records movement names, and everything else
- * (a session's activity, its category, its location bucket) is derived from
- * these tables. A movement missing from MOVEMENTS shows up as unclassified.
+ * (a session's activity, its category, its location bucket, a movement's
+ * equipment) is derived from these tables. A movement missing from MOVEMENTS
+ * shows up as unclassified.
  */
 
 export type CategoryId = 'lifting' | 'cardio'
@@ -133,4 +134,99 @@ export const MOVEMENTS: Record<string, MovementClass> = {
   Biking: 'biking',
   Hiking: 'hiking',
   Pickleball: 'pickleball',
+}
+
+export type EquipmentId = 'barbell' | 'dumbbell' | 'cable' | 'machine' | 'bodyweight'
+
+export const EQUIPMENT: readonly { id: EquipmentId; name: string }[] = [
+  { id: 'cable', name: 'Cable' },
+  { id: 'machine', name: 'Machine' },
+  { id: 'dumbbell', name: 'Dumbbell' },
+  { id: 'barbell', name: 'Barbell' },
+  { id: 'bodyweight', name: 'Bodyweight' },
+]
+
+/*
+ * What each lifting movement is done with. The rule: cable = a handle on a
+ * pulley you steer freely; machine = a station whose pad, lever or track
+ * guides the path (Smith machine and assisted dips/pull-ups included);
+ * free weights = you balance everything. Extra load doesn't change the
+ * category (a leg raise with a dumbbell is still bodyweight).
+ * Cardio has no equipment.
+ */
+export const MOVEMENT_EQUIPMENT: Record<string, EquipmentId> = {
+  'Barbell curl': 'barbell',
+  'Barbell preacher curl': 'barbell',
+  'Barbell shrug': 'barbell',
+  'Barbell skull crusher': 'barbell',
+  'Barbell squat': 'barbell',
+  'Bench press': 'barbell',
+
+  'Chest-supported dumbbell bench row': 'dumbbell',
+  'Chest-supported dumbbell rear delt row': 'dumbbell',
+  'Dumbbell hammer curl': 'dumbbell',
+  'Dumbbell hammer preacher curl': 'dumbbell',
+  'Dumbbell lateral raises': 'dumbbell',
+  'Dumbbell shrug': 'dumbbell',
+  'Inclined dumbbell bench press': 'dumbbell',
+
+  'Bar cable curl': 'cable',
+  'Bayesian cable curl': 'cable',
+  'Bent over seated cable row': 'cable',
+  'Bent-over cable fly': 'cable',
+  'Bent-over single-arm cable rows': 'cable',
+  'Cable crunch': 'cable',
+  'Cable lat pushdown': 'cable',
+  'Cable shrug': 'cable',
+  'Chest-supported seated cable row': 'cable',
+  'Face pull': 'cable',
+  'Hammer Bayesian cable curl': 'cable',
+  'Kneeling single-arm cable lat pulldown': 'cable',
+  'Lat pulldown': 'cable',
+  'Overhead tricep cable extension': 'cable',
+  'Rope hammer curl': 'cable',
+  'Single-arm cable lat pushdown': 'cable',
+  'Single-arm cable tricep pushdown': 'cable',
+  'Single-arm cable tricep underhand pulldown': 'cable',
+  'Single-arm lateral cable raise': 'cable',
+  'Standing cable fly': 'cable',
+  'Tricep pulldown': 'cable',
+  'Tricep pushdown': 'cable',
+  'Tricep underhand pulldown': 'cable',
+
+  'Arm pad machine lateral raise': 'machine',
+  'Bent-over smith machine row': 'machine',
+  'Chest-supported machine row': 'machine',
+  'Chest-supported T-bar row': 'machine',
+  'Hack squat': 'machine',
+  'Hammer preacher curl machine': 'machine',
+  'Hammer Strength machine chest press': 'machine',
+  'Hammer Strength machine shoulder press': 'machine',
+  'Hip abductor': 'machine',
+  'Hip adductor': 'machine',
+  'Inclined machine chest press': 'machine',
+  'Inclined smith machine chest press': 'machine',
+  'Lat pulldown machine': 'machine',
+  'Leg press': 'machine',
+  'Lying hamstring curl': 'machine',
+  'Machine ab crunch': 'machine',
+  'Overhead tricep extension machine': 'machine',
+  'Pec deck': 'machine',
+  'Plate-loaded chest-supported row machine': 'machine',
+  'Preacher curl machine': 'machine',
+  'Quad extension': 'machine',
+  'Seated calf raise': 'machine',
+  'Seated chest-supported row machine': 'machine',
+  'Seated hamstring curl': 'machine',
+  'Single-arm lat machine pushdown': 'machine',
+  'Single-arm reverse pec deck': 'machine',
+  'Smith machine shrug': 'machine',
+  'Standing calf raise': 'machine',
+  'Standing machine lateral raise': 'machine',
+  'Supported dips': 'machine',
+  'Supported pull-up': 'machine',
+  'Vertical butterfly': 'machine',
+
+  'Hanging leg raise': 'bodyweight',
+  'Suspended leg raise': 'bodyweight',
 }

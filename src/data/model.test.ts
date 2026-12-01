@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import * as XLSX from 'xlsx'
-import { MOVEMENTS } from './catalog'
+import { MOVEMENT_EQUIPMENT, MOVEMENTS } from './catalog'
 import { buildModel, lookupMovement, slugify } from './model'
 import { parseWorkbook, type SheetRow } from './parse'
 
@@ -116,11 +116,20 @@ describe('buildModel', () => {
 
 describe('lookupMovement', () => {
   it('ignores case', () => {
-    expect(lookupMovement('lat PULLDOWN')).toEqual({ name: 'Lat pulldown', class: 'pull' })
+    expect(lookupMovement('lat PULLDOWN')).toEqual({ name: 'Lat pulldown', class: 'pull', equipment: 'cable' })
   })
 
   it('knows movements added after the fixture snapshot', () => {
     expect(lookupMovement('Barbell squat').class).toBe('legs')
+  })
+
+  it('gives every lifting movement an equipment type, and cardio none', () => {
+    const cardio = ['Biking', 'Hiking', 'Pickleball']
+    for (const name of Object.keys(MOVEMENTS)) {
+      if (cardio.includes(name)) expect(MOVEMENT_EQUIPMENT[name]).toBeUndefined()
+      else expect(MOVEMENT_EQUIPMENT[name], name).toBeDefined()
+    }
+    for (const name of Object.keys(MOVEMENT_EQUIPMENT)) expect(MOVEMENTS[name], name).toBeDefined()
   })
 
   it('gives every catalog movement a unique slug', () => {

@@ -47,6 +47,13 @@ Judgment calls made while building, so they can be reviewed and reversed.
   Only one highlight at a time: picking a legend entry clears the selected
   movement and vice versa. Switching color mode clears it, since the legend
   changes. It's stored in the URL as `focus=`.
+- **Equipment mix** counts lifting *sets* by equipment for the selected
+  range (cable, machine, dumbbell, barbell, bodyweight), from
+  `MOVEMENT_EQUIPMENT` in the catalog. Rule: cable = a pulley handle you
+  steer; machine = a station whose pad, lever or track guides the path
+  (Smith machine and assisted dips/pull-ups count); added load doesn't
+  change the category (weighted leg raises are bodyweight). Clicking a
+  segment highlights days that used it; it survives color-mode changes.
 - **Search text isn't in the URL**; the selected movement, color mode and
   range are. Enter selects the top match; Esc clears the selection.
 - **Days open a day panel** (a drawer on the right)

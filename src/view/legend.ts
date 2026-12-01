@@ -1,4 +1,4 @@
-import { ACTIVITIES, CATEGORIES } from '../data/catalog'
+import { ACTIVITIES, CATEGORIES, type EquipmentId } from '../data/catalog'
 import type { ISODate } from '../data/dates'
 import type { Model, Session } from '../data/model'
 import { ACTIVITY_COLORS, CATEGORY_COLORS, NEUTRAL_COLOR, UNCLASSIFIED_FILL } from '../theme'
@@ -35,6 +35,7 @@ export function matchesFocus(focus: string): ((s: Session) => boolean) | null {
   if (kind === 'activity') return (s) => s.activity === id
   if (kind === 'category') return (s) => s.category === id
   if (kind === 'location') return (s) => s.location === id
+  if (kind === 'equipment') return (s) => (s.equipmentSets[id as EquipmentId] ?? 0) > 0
   return null
 }
 

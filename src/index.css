@@ -593,6 +593,82 @@ span.heatmap__month-name {
   color: var(--muted);
 }
 
+/* Equipment mix */
+
+.equipment {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
+}
+
+.equipment__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.equipment__bar {
+  display: flex;
+  gap: 2px;
+  height: 36px;
+}
+
+.equipment__segment {
+  flex-basis: 0;
+  min-width: 6px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border: 0;
+  color: var(--text);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.equipment__segment--light {
+  color: var(--bg);
+}
+
+.equipment__segment:hover {
+  filter: brightness(1.15);
+}
+
+.equipment__segment[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.equipment__pct {
+  opacity: 0.75;
+}
+
+.equipment__legend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+
+.equipment__legend .legend__button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.equipment__empty {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
 /* Sync status, notices, issues, footer */
 
 .sync {

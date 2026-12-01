@@ -2,9 +2,11 @@ import {
   ACTIVITY_BY_ID,
   ALIASES,
   LOCATION_BUCKETS,
+  MOVEMENT_EQUIPMENT,
   MOVEMENTS,
   type ActivityId,
   type CategoryId,
+  type EquipmentId,
   type MovementClass,
 } from './catalog'
 import type { ISODate } from './dates'
@@ -28,6 +30,8 @@ export interface Movement {
   name: string
   /** `null` when the movement isn't in the catalog. */
   class: MovementClass | null
+  /** `null` for cardio and for movements without an equipment entry. */
+  equipment: EquipmentId | null
 }
 
 export interface Entry {
@@ -49,6 +53,8 @@ export interface Session {
   /** For `mixed` sessions, the tied activities. Otherwise just the one. */
   activities: ActivityId[]
   category: CategoryId | null
+  /** Sets done with each kind of equipment (lifting only). */
+  equipmentSets: Partial<Record<EquipmentId, number>>
   entries: Entry[]
 }
 
@@ -75,8 +81,8 @@ export function lookupMovement(typed: string): Omit<Movement, 'id'> {
   const key = typed.toLowerCase()
   const aliased = ALIAS_BY_KEY.get(key)
   const hit = CATALOG_BY_KEY.get((aliased ?? typed).toLowerCase())
-  if (hit) return { name: hit.name, class: hit.cls }
-  return { name: aliased ?? typed, class: null }
+  if (hit) return { name: hit.name, class: hit.cls, equipment: MOVEMENT_EQUIPMENT[hit.name] ?? null }
+  return { name: aliased ?? typed, class: null, equipment: null }
 }
 
 function classify(classes: (MovementClass | null)[]): { activity: SessionActivity; activities: ActivityId[] } {
@@ -121,6 +127,7 @@ export function buildModel(rows: SheetRow[], parseIssues: Issue[] = []): Model {
   const sessions: Session[] = groups.map(({ first, rows: sessionRows }) => {
     const entries: Entry[] = []
     const classes: (MovementClass | null)[] = []
+    const equipmentSets: Partial<Record<EquipmentId, number>> = {}
     sessionRows.forEach((r, order) => {
       const resolved = lookupMovement(r.movement)
       const id = slugify(resolved.name)
@@ -130,6 +137,7 @@ export function buildModel(rows: SheetRow[], parseIssues: Issue[] = []): Model {
         issues.push({ kind: 'unknown-movement', tab: r.tab, row: r.row, message: `"${r.movement}" isn't in the movement catalog` })
       }
       classes.push(resolved.class)
+      if (resolved.equipment) equipmentSets[resolved.equipment] = (equipmentSets[resolved.equipment] ?? 0) + (r.sets ?? 0)
       entries.push({ movementId: id, sets: r.sets, notes: r.notes, order, source: { tab: r.tab, row: r.row } })
     })
     const { activity, activities } = classify(classes)
@@ -143,6 +151,7 @@ export function buildModel(rows: SheetRow[], parseIssues: Issue[] = []): Model {
       activity,
       activities,
       category: categoryOf(activities),
+      equipmentSets,
       entries,
     }
   })

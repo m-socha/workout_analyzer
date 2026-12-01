@@ -5,6 +5,7 @@ import { parseWorkbook } from '../data/parse'
 import { ACTIVITY_COLORS, CATEGORY_COLORS, NEUTRAL_COLOR } from '../theme'
 import { buildCalendar, hasMovement, type Calendar, type DayCell } from './calendar'
 import { buildDayDetail } from './day'
+import { buildEquipmentMix } from './equipment'
 import { fill, locationColors } from './colors'
 import { buildLegend, legendFocusKeys, matchesFocus, sessionsBetween } from './legend'
 import { buildMovementDetail, buildMovementRows, filterRows } from './movements'
@@ -277,5 +278,33 @@ describe('buildDayDetail', () => {
     expect(buildDayDetail(model, '2026-01-01').sessions[0].entries.at(-1)).toMatchObject({ name: 'Suspended leg raise', neutral: true })
     const hike = model.sessions.find((s) => s.activity === 'hiking')!
     expect(buildDayDetail(model, hike.date).sessions[0].gym).toBe(hike.gymRaw)
+  })
+})
+
+describe('buildEquipmentMix', () => {
+  const mix = buildEquipmentMix(model.sessions)
+
+  it('counts every lifting set exactly once', () => {
+    const liftingSets = model.sessions.filter((s) => s.category === 'lifting').reduce((n, s) => n + s.entries.reduce((m, e) => m + (e.sets ?? 0), 0), 0)
+    expect(mix.total).toBe(liftingSets)
+    expect(mix.slices.reduce((n, s) => n + s.share, 0)).toBeCloseTo(100)
+  })
+
+  it('shows cables and machines dominating, barbell barely there', () => {
+    const share = Object.fromEntries(mix.slices.map((s) => [s.id, s.share]))
+    expect(share.cable + share.machine).toBeGreaterThan(80)
+    expect(share.barbell).toBeLessThan(3)
+  })
+
+  it('keeps a fixed order and follows the range', () => {
+    expect(mix.slices.map((s) => s.id)).toEqual(['cable', 'machine', 'dumbbell', 'barbell', 'bodyweight'])
+    const cardioOnly = model.sessions.filter((s) => s.category === 'cardio')
+    expect(buildEquipmentMix(cardioOnly).total).toBe(0)
+  })
+
+  it('highlights days that used a kind of equipment', () => {
+    const barbellDays = cellsOf(calendar({ highlight: matchesFocus('equipment:barbell') })).filter((c) => c.highlighted)
+    expect(barbellDays.length).toBeGreaterThan(0)
+    for (const day of barbellDays) expect(day.sessions.some((s) => (s.equipmentSets.barbell ?? 0) > 0)).toBe(true)
   })
 })

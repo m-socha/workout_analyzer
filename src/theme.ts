@@ -1,4 +1,4 @@
-import type { ActivityId, CategoryId } from './data/catalog'
+import type { ActivityId, CategoryId, EquipmentId } from './data/catalog'
 
 /*
  * Picked for red-green colorblindness (protan/deutan) as well as normal
@@ -33,3 +33,16 @@ export const NEUTRAL_COLOR = '#8E98A5'
 
 /** Unclassified days are striped rather than relying on a color. */
 export const UNCLASSIFIED_FILL = `repeating-linear-gradient(135deg, ${NEUTRAL_COLOR} 0 3px, transparent 3px 6px)`
+
+/**
+ * Equipment is shown in its own panel, so it uses a neutral light-to-dark
+ * ramp instead of competing with the activity colors. Every segment is also
+ * labeled, so nothing depends on telling these apart.
+ */
+export const EQUIPMENT_COLORS: Record<EquipmentId, string> = {
+  cable: '#E6EAF0',
+  machine: '#AAB3BE',
+  dumbbell: '#748090',
+  barbell: '#4A5462',
+  bodyweight: '#2E353F',
+}
