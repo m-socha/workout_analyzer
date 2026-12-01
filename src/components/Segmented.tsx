@@ -6,7 +6,8 @@ interface Option<T extends string> {
 interface Props<T extends string> {
   label: string
   options: Option<T>[]
-  value: T
+  /** `null` when none of the options applies. */
+  value: T | null
   onChange: (value: T) => void
 }
 

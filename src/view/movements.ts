@@ -1,4 +1,4 @@
-import { daysBetween, formatDay, type ISODate } from '../data/dates'
+import { dayOfMonth, daysBetween, formatDay, monthLabel, type ISODate } from '../data/dates'
 import type { Model, Movement, Session } from '../data/model'
 import { ACTIVITY_COLORS, NEUTRAL_COLOR } from '../theme'
 import { daysAgo } from './stats'
@@ -13,7 +13,8 @@ export interface MovementRow {
   count: number
   /** Count as a percentage of the most frequent movement's. */
   share: number
-  lastAgo: string
+  /** "3d ago" when the range runs to today; the date ("Mar 21") for a past month. */
+  last: string
   /** 1-based position by count, before any search filter. */
   rank: number
 }
@@ -42,7 +43,8 @@ function sessionsWith(sessions: Session[], id: string): Session[] {
   return sessions.filter((s) => s.entries.some((e) => e.movementId === id))
 }
 
-export function buildMovementRows(model: Model, inRange: Session[], today: ISODate): MovementRow[] {
+export function buildMovementRows(model: Model, inRange: Session[], end: ISODate, today: ISODate): MovementRow[] {
+  const last = (date: ISODate) => (end < today ? `${monthLabel(date)} ${dayOfMonth(date)}` : daysAgo(daysBetween(date, today)))
   const stats = new Map<string, { count: number; last: ISODate }>()
   for (const s of inRange) {
     for (const id of new Set(s.entries.map((e) => e.movementId))) {
@@ -56,7 +58,7 @@ export function buildMovementRows(model: Model, inRange: Session[], today: ISODa
   return [...stats]
     .map(([id, st]) => {
       const m = model.movements.get(id)
-      return { id, name: m?.name ?? id, color: movementColor(m), neutral: isNeutral(m), count: st.count, share: (st.count / max) * 100, lastAgo: daysAgo(daysBetween(st.last, today)), rank: 0 }
+      return { id, name: m?.name ?? id, color: movementColor(m), neutral: isNeutral(m), count: st.count, share: (st.count / max) * 100, last: last(st.last), rank: 0 }
     })
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
     .map((row, i) => ({ ...row, rank: i + 1 }))
@@ -72,7 +74,7 @@ export function filterRows(rows: MovementRow[], query: string): MovementRow[] {
   })
 }
 
-export function buildMovementDetail(model: Model, id: string, start: ISODate, today: ISODate): MovementDetail | null {
+export function buildMovementDetail(model: Model, id: string, start: ISODate, end: ISODate, today: ISODate): MovementDetail | null {
   const movement = model.movements.get(id)
   if (!movement) return null
   const dates = [...new Set(sessionsWith(model.sessions, id).map((s) => s.date))].filter((d) => d <= today)
@@ -83,7 +85,7 @@ export function buildMovementDetail(model: Model, id: string, start: ISODate, to
     name: movement.name,
     color: movementColor(movement),
     neutral: isNeutral(movement),
-    inRange: dates.filter((d) => d >= start).length,
+    inRange: dates.filter((d) => d >= start && d <= end).length,
     allTime: dates.length,
     first: formatDay(dates[0]),
     lastAgo: daysAgo(daysBetween(dates.at(-1)!, today)),

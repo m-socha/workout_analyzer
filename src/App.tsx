@@ -18,7 +18,7 @@ import { locationColors } from './view/colors'
 import { buildLegend, legendFocusKeys, matchesFocus, sessionsBetween } from './view/legend'
 import { buildMovementDetail, buildMovementRows, filterRows } from './view/movements'
 import { buildStats } from './view/stats'
-import { rangeStart, useViewState, type ColorBy, type RangeId } from './view/state'
+import { isMonthRange, rangeBounds, rangeLabels, useViewState, type ColorBy, type PresetRange } from './view/state'
 
 const COLOR_OPTIONS: { value: ColorBy; label: string }[] = [
   { value: 'category', label: 'Category' },
@@ -26,14 +26,12 @@ const COLOR_OPTIONS: { value: ColorBy; label: string }[] = [
   { value: 'location', label: 'Location' },
 ]
 
-const RANGE_OPTIONS: { value: RangeId; label: string }[] = [
+const RANGE_OPTIONS: { value: PresetRange; label: string }[] = [
   { value: '30d', label: '30D' },
   { value: '90d', label: '90D' },
   { value: 'year', label: 'YTD' },
 ]
 
-const RANGE_LABELS: Record<RangeId, string> = { '30d': 'LAST 30 DAYS', '90d': 'LAST 90 DAYS', year: 'YEAR TO DATE' }
-const RANGE_SHORT: Record<RangeId, string> = { '30d': '30D', '90d': '90D', year: 'YTD' }
 
 /** Drawn as an empty grid while the first load is in flight. */
 const EMPTY_MODEL = buildModel([])
@@ -43,33 +41,36 @@ export default function App() {
   const [view, setView] = useViewState()
   const today = localToday()
   const year = Number(today.slice(0, 4))
-  const start = rangeStart(view.range, today)
+  // A month that hasn't started yet (e.g. from an old link) falls back to the year.
+  const range = isMonthRange(view.range) && `${view.range}-01` > today ? 'year' : view.range
+  const { start, end } = rangeBounds(range, today)
+  const labels = rangeLabels(range)
   const movement = view.movement && model?.movements.has(view.movement) ? view.movement : null
 
   const derived = useMemo(() => {
     const m = model ?? EMPTY_MODEL
     const locColors = locationColors(m)
-    const inRange = sessionsBetween(m, start, today)
+    const inRange = sessionsBetween(m, start, end)
     return {
       model: m,
       locColors,
       legend: buildLegend(inRange, view.colorBy, locColors),
-      stats: buildStats(m, inRange, start, today),
-      rows: buildMovementRows(m, inRange, today),
+      stats: buildStats(m, inRange, start, end, today),
+      rows: buildMovementRows(m, inRange, end, today),
       inRange,
     }
-  }, [model, today, start, view.colorBy])
+  }, [model, today, start, end, view.colorBy])
 
   // A legend entry only counts while the current legend offers it.
   const focus = view.focus && legendFocusKeys(derived.legend).has(view.focus) ? view.focus : null
   const calendar = useMemo(() => {
     const highlight = movement ? hasMovement(movement) : focus ? matchesFocus(focus) : null
-    return buildCalendar({ model: derived.model, year, today, colorBy: view.colorBy, rangeStart: start, highlight, locColors: derived.locColors })
-  }, [derived, year, today, view.colorBy, start, movement, focus])
+    return buildCalendar({ model: derived.model, year, today, colorBy: view.colorBy, rangeStart: start, rangeEnd: end, highlight, locColors: derived.locColors })
+  }, [derived, year, today, view.colorBy, start, end, movement, focus])
 
   const [query, setQuery] = useState('')
   const rows = useMemo(() => filterRows(derived.rows, query), [derived, query])
-  const detail = useMemo(() => (model && movement ? buildMovementDetail(model, movement, start, today) : null), [model, movement, start, today])
+  const detail = useMemo(() => (model && movement ? buildMovementDetail(model, movement, start, end, today) : null), [model, movement, start, end, today])
 
   const dayDetail = useMemo(() => (model && view.day ? buildDayDetail(model, view.day) : null), [model, view.day])
 
@@ -109,7 +110,7 @@ export default function App() {
 
       <div className="controls">
         <Segmented label="COLOR" options={COLOR_OPTIONS} value={view.colorBy} onChange={(colorBy) => setView({ colorBy, focus: null })} />
-        <Segmented label="RANGE" options={RANGE_OPTIONS} value={view.range} onChange={(range) => setView({ range })} />
+        <Segmented label="RANGE" options={RANGE_OPTIONS} value={isMonthRange(range) ? null : range} onChange={(r) => setView({ range: r })} />
       </div>
 
       <section className="calendar" aria-label="Calendar" aria-busy={firstLoad}>
@@ -118,6 +119,8 @@ export default function App() {
           calendar={calendar}
           summary={`${derived.inRange.length} sessions in range`}
           today={today}
+          selectedMonth={isMonthRange(range) ? range : null}
+          onMonth={(key) => setView({ range: key === range ? 'year' : key })}
           onOpen={(day) => setView({ day })}
         />
         {model && <Legend groups={derived.legend} focus={focus} onFocus={(f) => setView({ focus: f, movement: null })} />}
@@ -128,7 +131,7 @@ export default function App() {
           <MovementTable
             rows={rows}
             selected={movement}
-            rangeLabel={RANGE_LABELS[view.range]}
+            rangeLabel={labels.long}
             emptyMessage={query ? `Nothing matches “${query}” in this range.` : 'No movements logged in this range.'}
             onSelect={(id) => setView({ movement: id, focus: null })}
           />
@@ -137,7 +140,7 @@ export default function App() {
             onQuery={setQuery}
             onSubmit={() => rows[0] && setView({ movement: rows[0].id, focus: null })}
             detail={detail}
-            rangeLabel={RANGE_SHORT[view.range]}
+            rangeLabel={labels.short}
             onClear={() => setView({ movement: null })}
           />
         </div>

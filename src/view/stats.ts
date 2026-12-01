@@ -13,26 +13,26 @@ export function daysAgo(days: number): string {
   return `${days}d ago`
 }
 
-/** Most rest days in a row between `start` and `today`, inclusive. */
-export function longestBreak(sessions: Session[], start: ISODate, today: ISODate): number {
+/** Most rest days in a row between `start` and `end`, inclusive. */
+export function longestBreak(sessions: Session[], start: ISODate, end: ISODate): number {
   const active = [...new Set(sessions.map((s) => s.date))].sort()
   let longest = 0
   let prev = addDays(start, -1)
-  for (const date of [...active, addDays(today, 1)]) {
+  for (const date of [...active, addDays(end, 1)]) {
     longest = Math.max(longest, daysBetween(prev, date) - 1)
     prev = date
   }
   return longest
 }
 
-export function buildStats(model: Model, inRange: Session[], start: ISODate, today: ISODate): Stat[] {
-  const span = daysBetween(start, today) + 1
+export function buildStats(model: Model, inRange: Session[], start: ISODate, end: ISODate, today: ISODate): Stat[] {
+  const span = daysBetween(start, end) + 1
   const activeDays = new Set(inRange.map((s) => s.date)).size
   const lifting = inRange.filter((s) => s.category === 'lifting').length
   const cardio = inRange.filter((s) => s.category === 'cardio').length
   const legDays = model.sessions.filter((s) => s.activity === 'legs')
   const lastLegs = legDays.at(-1)
-  const brk = longestBreak(inRange, start, today)
+  const brk = longestBreak(inRange, start, end)
 
   return [
     { label: 'Sessions', value: String(inRange.length), sub: `${activeDays}/${span} days active` },

@@ -30,10 +30,13 @@ interface Props {
   calendar: Calendar
   summary: string
   today: ISODate
+  /** `YYYY-MM` of the month selected as the range, if any. */
+  selectedMonth: string | null
+  onMonth: (key: string) => void
   onOpen: (date: ISODate) => void
 }
 
-export function Heatmap({ calendar, summary, today, onOpen }: Props) {
+export function Heatmap({ calendar, summary, today, selectedMonth, onMonth, onOpen }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [tip, setTip] = useState<Tip | null>(null)
   // Roving focus: one day is in the tab order; arrow keys move it.
@@ -67,9 +70,21 @@ export function Heatmap({ calendar, summary, today, onOpen }: Props) {
       <div className="heatmap__months" onMouseOver={onOver} onKeyDown={onKeyDown}>
         {calendar.months.map((month, m) => (
           <div key={month.label} className="heatmap__month" role="group" aria-label={month.label} style={{ '--m': m } as CSSProperties}>
-            <span className="heatmap__month-name" aria-hidden="true">
-              {month.label}
-            </span>
+            {month.future ? (
+              <span className="heatmap__month-name" aria-hidden="true">
+                {month.label}
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="heatmap__month-name heatmap__month-button"
+                aria-pressed={month.key === selectedMonth}
+                aria-label={`Show ${month.label} as the range`}
+                onClick={() => onMonth(month.key)}
+              >
+                {month.label}
+              </button>
+            )}
             <div className="heatmap__grid">
               {WEEKDAYS.map((d, i) => (
                 <span key={i} className="heatmap__weekday" aria-hidden="true">

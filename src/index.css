@@ -169,10 +169,49 @@ input {
 }
 
 .heatmap__month-name {
+  align-self: flex-start;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+
+/*
+ * Month names select that month as the range. The bar spans the full
+ * clickable width; negative margins keep the label aligned with the grid.
+ */
+.heatmap__month-button {
+  align-self: stretch;
+  min-height: 32px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  text-align: left;
+  cursor: pointer;
+}
+
+.heatmap__month-button:hover,
+.heatmap__month-button:focus-visible {
+  background: var(--line);
+  color: var(--text);
+  outline: none;
+}
+
+.heatmap__month-button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+/* Future months: same height as the buttons so the grids line up. */
+span.heatmap__month-name {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  color: var(--faint);
 }
 
 .heatmap__grid {
@@ -1015,7 +1054,7 @@ input {
 @media (max-width: 640px) {
   .heatmap__months {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px 16px;
+    gap: 24px 20px;
   }
 
   .page {

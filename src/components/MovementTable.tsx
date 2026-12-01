@@ -43,7 +43,7 @@ export function MovementTable({ rows, selected, rangeLabel, emptyMessage, onSele
               <span style={{ width: `${r.share}%`, background: r.color }} />
             </span>
             <span className="num movements__count">{r.count}</span>
-            <span className="num movements__last">{r.lastAgo}</span>
+            <span className="num movements__last">{r.last}</span>
           </button>
         ))}
       </div>

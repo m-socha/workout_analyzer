@@ -9,7 +9,7 @@ import { fill, locationColors } from './colors'
 import { buildLegend, legendFocusKeys, matchesFocus, sessionsBetween } from './legend'
 import { buildMovementDetail, buildMovementRows, filterRows } from './movements'
 import { buildStats, longestBreak } from './stats'
-import { parseViewState, rangeStart, serializeViewState } from './state'
+import { parseViewState, rangeBounds, rangeLabels, serializeViewState } from './state'
 
 const fixture = readFileSync(new URL('../data/__fixtures__/workouts-2026-11-26.xlsx', import.meta.url))
 const parsed = parseWorkbook(fixture)
@@ -18,7 +18,7 @@ const locColors = locationColors(model)
 const TODAY = '2026-11-26'
 
 function calendar(overrides: Partial<Parameters<typeof buildCalendar>[0]> = {}) {
-  return buildCalendar({ model, year: 2026, today: TODAY, colorBy: 'activity', rangeStart: '2026-01-01', highlight: null, locColors, ...overrides })
+  return buildCalendar({ model, year: 2026, today: TODAY, colorBy: 'activity', rangeStart: '2026-01-01', rangeEnd: TODAY, highlight: null, locColors, ...overrides })
 }
 
 function cellsOf(cal: Calendar): DayCell[] {
@@ -83,6 +83,18 @@ describe('buildCalendar', () => {
     expect(recent.find((c) => c.date === '2026-10-31')!.outOfRange).toBe(true)
     expect(recent.find((c) => c.date === '2026-11-01')!.outOfRange).toBe(false)
   })
+
+  it('flags days after a month range ends, but leaves future days alone', () => {
+    const march = cellsOf(calendar({ rangeStart: '2026-03-01', rangeEnd: '2026-03-31' }))
+    expect(march.find((c) => c.date === '2026-03-31')!.outOfRange).toBe(false)
+    expect(march.find((c) => c.date === '2026-04-01')!.outOfRange).toBe(true)
+    expect(march.find((c) => c.date === '2026-12-01')!.outOfRange).toBe(false)
+  })
+
+  it('keys months for range selection and marks ones not started yet', () => {
+    expect(cal.months[2]).toMatchObject({ key: '2026-03', future: false })
+    expect(cal.months[11]).toMatchObject({ key: '2026-12', future: true })
+  })
 })
 
 describe('buildLegend', () => {
@@ -141,22 +153,41 @@ describe('view state', () => {
     expect(parseViewState('?color=rainbow&range=forever&day=tuesday')).toMatchObject({ colorBy: 'activity', range: 'year', day: null })
   })
 
-  it('computes range starts', () => {
-    expect(rangeStart('30d', TODAY)).toBe('2026-10-28')
-    expect(rangeStart('90d', TODAY)).toBe('2026-08-29')
-    expect(rangeStart('year', TODAY)).toBe('2026-01-01')
+  it('computes range bounds', () => {
+    expect(rangeBounds('30d', TODAY)).toEqual({ start: '2026-10-28', end: TODAY })
+    expect(rangeBounds('90d', TODAY)).toEqual({ start: '2026-08-29', end: TODAY })
+    expect(rangeBounds('year', TODAY)).toEqual({ start: '2026-01-01', end: TODAY })
+  })
+
+  it('bounds a month, stopping at today for the current one', () => {
+    expect(rangeBounds('2026-02', TODAY)).toEqual({ start: '2026-02-01', end: '2026-02-28' })
+    expect(rangeBounds('2026-11', TODAY)).toEqual({ start: '2026-11-01', end: TODAY })
+    expect(rangeBounds('2025-12', TODAY)).toEqual({ start: '2025-12-01', end: '2025-12-31' })
+  })
+
+  it('labels months and accepts them from the URL', () => {
+    expect(rangeLabels('2026-03')).toEqual({ long: 'MARCH 2026', short: 'MAR' })
+    expect(parseViewState('?range=2026-03').range).toBe('2026-03')
+    expect(parseViewState('?range=2026-13').range).toBe('year')
   })
 })
 
 describe('buildStats', () => {
   it('summarizes the year to date', () => {
     const inRange = sessionsBetween(model, '2026-01-01', TODAY)
-    const stats = Object.fromEntries(buildStats(model, inRange, '2026-01-01', TODAY).map((s) => [s.label, s]))
+    const stats = Object.fromEntries(buildStats(model, inRange, '2026-01-01', TODAY, TODAY).map((s) => [s.label, s]))
     expect(stats['Sessions']).toMatchObject({ value: '176', sub: '175/330 days active' })
     expect(stats['Lifting'].value).toBe('105')
     expect(stats['Cardio'].value).toBe('71')
     // Last leg day: Fri Nov 20.
     expect(stats['Last leg day'].value).toBe('6d ago')
+  })
+
+  it('summarizes a single month: the March lifting gap', () => {
+    const march = sessionsBetween(model, '2026-03-01', '2026-03-31')
+    const stats = Object.fromEntries(buildStats(model, march, '2026-03-01', '2026-03-31', TODAY).map((s) => [s.label, s]))
+    expect(stats['Sessions'].sub).toMatch(/\/31 days active$/)
+    expect(Number(stats['Lifting'].value)).toBeLessThan(Number(stats['Cardio'].value))
   })
 
   it('counts rest days up to today, including leading and trailing gaps', () => {
@@ -168,7 +199,7 @@ describe('buildStats', () => {
 })
 
 describe('movement rows and detail', () => {
-  const rows = buildMovementRows(model, model.sessions, TODAY)
+  const rows = buildMovementRows(model, model.sessions, TODAY, TODAY)
 
   it('ranks by sessions, ties alphabetically', () => {
     expect(rows.slice(0, 3).map((r) => [r.rank, r.name, r.count])).toEqual([
@@ -177,6 +208,12 @@ describe('movement rows and detail', () => {
       [3, 'Rope hammer curl', 31],
     ])
     expect(rows[0].share).toBe(100)
+  })
+
+  it('shows dates instead of "ago" for a past month', () => {
+    const march = buildMovementRows(model, sessionsBetween(model, '2026-03-01', '2026-03-31'), '2026-03-31', TODAY)
+    expect(march.find((r) => r.id === 'lat-pulldown')!.last).toMatch(/^Mar \d+$/)
+    expect(rows[0].last).toMatch(/ago|today|yesterday/)
   })
 
   it('colors abs neutral and marks them hollow', () => {
@@ -193,10 +230,12 @@ describe('movement rows and detail', () => {
   })
 
   it('describes a movement across all time and within range', () => {
-    const d = buildMovementDetail(model, 'lat-pulldown', '2026-11-01', TODAY)!
+    const d = buildMovementDetail(model, 'lat-pulldown', '2026-11-01', TODAY, TODAY)!
     expect(d).toMatchObject({ name: 'Lat pulldown', allTime: 40, first: 'Sun, Jan 4' })
     expect(d.inRange).toBeLessThan(d.allTime)
-    expect(buildMovementDetail(model, 'nope', '2026-01-01', TODAY)).toBeNull()
+    expect(buildMovementDetail(model, 'nope', '2026-01-01', TODAY, TODAY)).toBeNull()
+    const march = buildMovementDetail(model, 'lat-pulldown', '2026-03-01', '2026-03-31', TODAY)!
+    expect(march.inRange).toBeLessThan(5)
   })
 })
 

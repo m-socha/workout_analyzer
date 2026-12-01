@@ -33,6 +33,12 @@ Judgment calls made while building, so they can be reviewed and reversed.
   lighter shade. It shows the whole current year; days after today are
   outlined. There's no year switcher yet; on Jan 1 the calendar starts
   empty. Adding one is a small change (`year` in `App.tsx`).
+- **Months are ranges too.** Clicking a month name selects that month
+  (`range=2026-03`) and everything range-based follows: stats, legend counts,
+  the movement table (whose "last" column shows dates for a past month), and
+  the lookup panel. Ranges now have an end date; a month in progress ends
+  today, and months that haven't started can't be selected. "Last leg day"
+  still counts from today, even for a past month.
 - **"Today" is the viewer's local date.** Ranges are relative to it: 30D and
   90D include today; YTD starts Jan 1.
 - **Movement counts are sessions**, not rows: a movement logged twice in one
