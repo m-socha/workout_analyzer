@@ -74,9 +74,10 @@ Judgment calls made while building, so they can be reviewed and reversed.
   six activity colors, so ab movements get hollow dots and unclassified days
   are striped. The highlight ring has a dark gap so it shows on any cell, and
   the offline status dot is hollow instead of orange.
-- **Locations** use a separately searched 6-color palette; a 7th location
-  reuses colors from the start. With more locations, consider folding rare
-  ones into "Other".
+- **Locations** use a separately searched 7-color palette (the 7th added for
+  Olympia Muscle & Fitness in Dec 2026); an 8th location reuses colors from
+  the start. With more locations, consider folding rare ones into "Other".
+  New gyms need no code: any name in the Gym column shows up.
 
 ## Tooling
 

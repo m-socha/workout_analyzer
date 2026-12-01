@@ -21,8 +21,12 @@ export const CATEGORY_COLORS: Record<CategoryId, string> = {
   cardio: '#FFDB33',
 }
 
-/** Locations get these in order of how often they're used; the first ones are the most distinct. */
-export const LOCATION_PALETTE = ['#FFB800', '#4B68BE', '#8CB1E6', '#809B6D', '#E5D9DA', '#686867']
+/**
+ * Locations get these in order of how often they're used; the first ones are
+ * the most distinct. The 7th was searched with the first six fixed (closest
+ * pair ~12.8 under simulated red-green vision vs ~14.2 for the six).
+ */
+export const LOCATION_PALETTE = ['#FFB800', '#4B68BE', '#8CB1E6', '#809B6D', '#E5D9DA', '#686867', '#7187FF']
 
 /** Neutral (ab) movements. No gray is distinct from every color above, so neutral dots are also drawn hollow. */
 export const NEUTRAL_COLOR = '#8E98A5'

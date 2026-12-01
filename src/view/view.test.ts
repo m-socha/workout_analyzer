@@ -133,6 +133,13 @@ describe('buildLegend', () => {
     expect(matchesFocus('color:red')).toBeNull()
   })
 
+  it('gives a seventh location its own color', () => {
+    const rows = [...model.sessions.slice(-1)].map((s) => ({ ...s, location: 'Olympia Muscle & Fitness', date: '2026-12-02', id: 'x' }))
+    const colors = locationColors({ ...model, sessions: [...model.sessions, ...rows] })
+    expect(colors.size).toBe(7)
+    expect(new Set(colors.values()).size).toBe(7)
+  })
+
   it('orders locations by use and folds trails together', () => {
     const [locs] = buildLegend(model.sessions, 'location', locColors)
     expect(locs.items[0].name).toBe('Big Iron')
