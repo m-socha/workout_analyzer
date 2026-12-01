@@ -176,7 +176,7 @@ describe('buildStats', () => {
   it('summarizes the year to date', () => {
     const inRange = sessionsBetween(model, '2026-01-01', TODAY)
     const stats = Object.fromEntries(buildStats(inRange, '2026-01-01', TODAY).map((s) => [s.label, s]))
-    expect(stats['Sessions']).toMatchObject({ value: '176', sub: '175/330 days active' })
+    expect(stats['Sessions']).toMatchObject({ value: '176', sub: '175/330 days active · 53.0%' })
     expect(stats['Lifting'].value).toBe('105')
     expect(stats['Cardio'].value).toBe('71')
     expect(Object.keys(stats)).toEqual(['Sessions', 'Lifting', 'Cardio', 'Longest break'])
@@ -185,7 +185,7 @@ describe('buildStats', () => {
   it('summarizes a single month: the March lifting gap', () => {
     const march = sessionsBetween(model, '2026-03-01', '2026-03-31')
     const stats = Object.fromEntries(buildStats(march, '2026-03-01', '2026-03-31').map((s) => [s.label, s]))
-    expect(stats['Sessions'].sub).toMatch(/\/31 days active$/)
+    expect(stats['Sessions'].sub).toMatch(/^13\/31 days active · 41\.9%$/)
     expect(Number(stats['Lifting'].value)).toBeLessThan(Number(stats['Cardio'].value))
   })
 

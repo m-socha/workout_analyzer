@@ -33,7 +33,7 @@ export function buildStats(inRange: Session[], start: ISODate, end: ISODate): St
   const brk = longestBreak(inRange, start, end)
 
   return [
-    { label: 'Sessions', value: String(inRange.length), sub: `${activeDays}/${span} days active` },
+    { label: 'Sessions', value: String(inRange.length), sub: `${activeDays}/${span} days active · ${((activeDays / span) * 100).toFixed(1)}%` },
     { label: 'Lifting', value: String(lifting), sub: 'push · pull · legs' },
     { label: 'Cardio', value: String(cardio), sub: 'bike · hike · pickleball' },
     { label: 'Longest break', value: `${brk}d`, sub: 'consecutive rest days' },
