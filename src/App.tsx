@@ -55,7 +55,7 @@ export default function App() {
       model: m,
       locColors,
       legend: buildLegend(inRange, view.colorBy, locColors),
-      stats: buildStats(m, inRange, start, end, today),
+      stats: buildStats(inRange, start, end),
       rows: buildMovementRows(m, inRange, end, today),
       inRange,
     }

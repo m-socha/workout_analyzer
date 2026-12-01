@@ -1,5 +1,5 @@
 import { addDays, daysBetween, type ISODate } from '../data/dates'
-import type { Model, Session } from '../data/model'
+import type { Session } from '../data/model'
 
 export interface Stat {
   label: string
@@ -25,13 +25,11 @@ export function longestBreak(sessions: Session[], start: ISODate, end: ISODate):
   return longest
 }
 
-export function buildStats(model: Model, inRange: Session[], start: ISODate, end: ISODate, today: ISODate): Stat[] {
+export function buildStats(inRange: Session[], start: ISODate, end: ISODate): Stat[] {
   const span = daysBetween(start, end) + 1
   const activeDays = new Set(inRange.map((s) => s.date)).size
   const lifting = inRange.filter((s) => s.category === 'lifting').length
   const cardio = inRange.filter((s) => s.category === 'cardio').length
-  const legDays = model.sessions.filter((s) => s.activity === 'legs')
-  const lastLegs = legDays.at(-1)
   const brk = longestBreak(inRange, start, end)
 
   return [
@@ -39,10 +37,5 @@ export function buildStats(model: Model, inRange: Session[], start: ISODate, end
     { label: 'Lifting', value: String(lifting), sub: 'push · pull · legs' },
     { label: 'Cardio', value: String(cardio), sub: 'bike · hike · pickleball' },
     { label: 'Longest break', value: `${brk}d`, sub: 'consecutive rest days' },
-    {
-      label: 'Last leg day',
-      value: lastLegs ? daysAgo(daysBetween(lastLegs.date, today)) : 'never',
-      sub: `${inRange.filter((s) => s.activity === 'legs').length} leg days in range`,
-    },
   ]
 }
