@@ -27,7 +27,7 @@ Judgment calls made while building, so they can be reviewed and reversed.
 ## UI
 
 - **The calendar is twelve mini month calendars**, Monday-first, laid out
-  6 across on wide screens and 4/3/2 across as the screen narrows. (Tried
+  6 across on wide screens and 4/3 across as the window narrows. (Tried
   GitHub-style week columns, then one row per month; this reads most like a
   real calendar and keeps weekdays aligned.) Weekend rest days get a slightly
   lighter shade. It shows the whole current year; days after today are
@@ -49,14 +49,14 @@ Judgment calls made while building, so they can be reviewed and reversed.
   changes. It's stored in the URL as `focus=`.
 - **Search text isn't in the URL**; the selected movement, color mode and
   range are. Enter selects the top match; Esc clears the selection.
-- **Days open a day panel** (a drawer on desktop, a bottom sheet on phones)
+- **Days open a day panel** (a drawer on the right)
   with each session's movements, sets and notes; ← → step between workout
   days, skipping rest days, and clicking a movement highlights it. The open
   day is in the URL as `day=`. Hover still shows a quick tooltip.
 - **The calendar is keyboard-usable:** days are buttons with a single tab
   stop; arrow keys move by day/week and Enter opens the panel.
-- **On phones** the months sit two across with no sideways scrolling, and the
-  lookup panel moves above the movement table.
+- **Desktop only.** There's no phone layout; narrow browser windows still
+  reflow the months to 4 or 3 across.
 - **Unreadable rows don't block the page.** They're listed in a collapsible
   strip at the top with tab and row number.
 

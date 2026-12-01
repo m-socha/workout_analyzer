@@ -342,7 +342,7 @@ span.heatmap__month-name {
   color: var(--faint);
 }
 
-/* Day panel: a drawer on the right, a bottom sheet on phones. */
+/* Day panel: a drawer on the right. */
 .day {
   position: fixed;
   inset: 0 0 0 auto;
@@ -508,29 +508,6 @@ span.heatmap__month-name {
   line-height: 1.55;
   color: var(--muted);
   white-space: pre-line;
-}
-
-@media (max-width: 640px) {
-  .day__hint {
-    visibility: hidden;
-  }
-
-  .day {
-    inset: auto 0 0 0;
-    width: 100vw;
-    height: auto;
-    max-height: 85dvh;
-    border-left: 0;
-    border-top: 1px solid var(--line-strong);
-    animation-name: day-up;
-  }
-
-  @keyframes day-up {
-    from {
-      transform: translateY(24px);
-      opacity: 0;
-    }
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1051,55 +1028,3 @@ span.heatmap__month-name {
   }
 }
 
-@media (max-width: 640px) {
-  .heatmap__months {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px 20px;
-  }
-
-  .page {
-    padding: 24px 16px 48px;
-  }
-
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    border-bottom: 0;
-  }
-
-  .stats__item,
-  .stats__item + .stats__item {
-    padding: 14px 12px 14px 0;
-    border-left: 0;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .stats__item:nth-child(even) {
-    padding-left: 12px;
-    border-left: 1px solid var(--line);
-  }
-
-  .stats__value {
-    font-size: 24px;
-  }
-
-  /* Search first on a phone: the table is long. */
-  .lookup {
-    order: -1;
-  }
-
-  .movements__columns,
-  .movements__row {
-    grid-template-columns: minmax(0, 1fr) 40px 72px;
-  }
-
-  .movements__columns > :nth-child(1),
-  .movements__columns > :nth-child(3),
-  .movements__rank,
-  .movements__bar {
-    display: none;
-  }
-
-  .title {
-    font-size: 34px;
-  }
-}
