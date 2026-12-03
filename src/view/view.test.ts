@@ -160,10 +160,15 @@ describe('buildLegend', () => {
 
 describe('view state', () => {
   it('round-trips through the URL and drops defaults', () => {
-    const view = { colorBy: 'location' as const, range: '90d' as const, movement: 'lat-pulldown', focus: 'location:Big Iron', day: '2026-03-03' }
-    expect(serializeViewState(view)).toBe('?color=location&range=90d&movement=lat-pulldown&focus=location%3ABig+Iron&day=2026-03-03')
+    const view = { colorBy: 'location' as const, range: '90d' as const, filter: 'location:Big Iron', movement: 'lat-pulldown', equipment: null, day: '2026-03-03' }
+    expect(serializeViewState(view)).toBe('?color=location&range=90d&filter=location%3ABig+Iron&movement=lat-pulldown&day=2026-03-03')
     expect(parseViewState(serializeViewState(view))).toEqual(view)
     expect(serializeViewState(parseViewState(''))).toBe('')
+  })
+
+  it('reads old focus= links as a filter or an equipment highlight', () => {
+    expect(parseViewState('?focus=activity%3Alegs')).toMatchObject({ filter: 'activity:legs', equipment: null })
+    expect(parseViewState('?focus=equipment%3Abarbell')).toMatchObject({ filter: null, equipment: 'barbell' })
   })
 
   it('ignores junk values', () => {
@@ -250,6 +255,10 @@ describe('movement rows and detail', () => {
     expect(d).toMatchObject({ name: 'Lat pulldown', allTime: 40, first: 'Sun, Jan 4' })
     expect(d.inRange).toBeLessThan(d.allTime)
     expect(buildMovementDetail(model, 'nope', '2026-01-01', TODAY, TODAY)).toBeNull()
+    const atVerdant = buildMovementDetail(model, 'lat-pulldown', '2026-01-01', TODAY, TODAY, matchesFocus('location:Verdant')!)
+    expect(atVerdant === null || atVerdant.allTime < d.allTime).toBe(true)
+    const pullOnly = buildMovementDetail(model, 'lat-pulldown', '2026-01-01', TODAY, TODAY, matchesFocus('activity:pull')!)!
+    expect(pullOnly.allTime).toBeLessThanOrEqual(d.allTime)
     const march = buildMovementDetail(model, 'lat-pulldown', '2026-03-01', '2026-03-31', TODAY)!
     expect(march.inRange).toBeLessThan(5)
   })
@@ -306,5 +315,31 @@ describe('buildEquipmentMix', () => {
     const barbellDays = cellsOf(calendar({ highlight: matchesFocus('equipment:barbell') })).filter((c) => c.highlighted)
     expect(barbellDays.length).toBeGreaterThan(0)
     for (const day of barbellDays) expect(day.sessions.some((s) => (s.equipmentSets.barbell ?? 0) > 0)).toBe(true)
+  })
+})
+
+describe('filtering by a legend entry', () => {
+  const within = matchesFocus('activity:legs')!
+  const legs = model.sessions.filter(within)
+
+  it('narrows the equipment mix: leg days are nearly all machine', () => {
+    const mix = Object.fromEntries(buildEquipmentMix(legs).slices.map((s) => [s.id, s.share]))
+    expect(mix.machine).toBeGreaterThan(90)
+    expect(mix.cable).toBe(0)
+  })
+
+  it('narrows the movement table to that activity', () => {
+    const rows = buildMovementRows(model, legs, TODAY, TODAY)
+    expect(rows.map((r) => r.name)).toContain('Leg press')
+    expect(rows.map((r) => r.name)).not.toContain('Lat pulldown')
+  })
+
+  it('narrows the stats', () => {
+    const stats = Object.fromEntries(buildStats(legs, '2026-01-01', TODAY).map((s) => [s.label, s]))
+    expect(stats['Sessions'].value).toBe(String(legs.length))
+    expect(stats['Cardio'].value).toBe('0')
+    expect(stats['Longest break'].sub).toBe('consecutive rest days')
+    const named = Object.fromEntries(buildStats(legs, '2026-01-01', TODAY, 'Legs').map((s) => [s.label, s]))
+    expect(named['Longest break'].sub).toBe('days in a row without legs')
   })
 })

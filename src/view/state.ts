@@ -9,17 +9,23 @@ export type RangeId = PresetRange | string
 export interface ViewState {
   colorBy: ColorBy
   range: RangeId
-  /** Selected movement id, highlighted on the calendar. */
+  /**
+   * Selected legend entry (`activity:legs`, `category:lifting`,
+   * `location:Big Iron`). It filters the stats, movement table, equipment
+   * panel and lookup, and highlights its days.
+   */
+  filter: string | null
+  /** Highlighted movement id: rings days with it, within the filter. */
   movement: string | null
-  /** Selected legend entry (`activity:legs`, `category:lifting`, `location:Big Iron`), highlighted on the calendar. */
-  focus: string | null
+  /** Highlighted equipment id (`cable`, …): rings days that used it, within the filter. */
+  equipment: string | null
   /** Day open in the day panel. */
   day: ISODate | null
 }
 
 const COLOR_BYS: ColorBy[] = ['category', 'activity', 'location']
 const PRESETS: PresetRange[] = ['30d', '90d', 'year']
-export const DEFAULT_VIEW: ViewState = { colorBy: 'activity', range: 'year', movement: null, focus: null, day: null }
+export const DEFAULT_VIEW: ViewState = { colorBy: 'activity', range: 'year', filter: null, movement: null, equipment: null, day: null }
 
 export function isMonthRange(range: string): boolean {
   return /^\d{4}-(0[1-9]|1[0-2])$/.test(range)
@@ -56,8 +62,10 @@ export function parseViewState(search: string): ViewState {
   return {
     colorBy: COLOR_BYS.includes(colorBy) ? colorBy : DEFAULT_VIEW.colorBy,
     range: PRESETS.includes(range as PresetRange) || isMonthRange(range ?? '') ? range : DEFAULT_VIEW.range,
+    // `focus=` is the pre-filter name for both; old links keep working.
+    filter: params.get('filter') || (params.get('focus')?.startsWith('equipment:') ? null : params.get('focus')) || null,
     movement: params.get('movement') || null,
-    focus: params.get('focus') || null,
+    equipment: params.get('equipment') || (params.get('focus')?.startsWith('equipment:') ? params.get('focus')!.slice(10) : null),
     day: isISODate(params.get('day') ?? '') ? params.get('day') : null,
   }
 }
@@ -66,8 +74,9 @@ export function serializeViewState(view: ViewState): string {
   const params = new URLSearchParams()
   if (view.colorBy !== DEFAULT_VIEW.colorBy) params.set('color', view.colorBy)
   if (view.range !== DEFAULT_VIEW.range) params.set('range', view.range)
+  if (view.filter) params.set('filter', view.filter)
   if (view.movement) params.set('movement', view.movement)
-  if (view.focus) params.set('focus', view.focus)
+  if (view.equipment) params.set('equipment', view.equipment)
   if (view.day) params.set('day', view.day)
   const s = params.toString()
   return s ? `?${s}` : ''

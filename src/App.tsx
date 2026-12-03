@@ -9,7 +9,9 @@ import { MovementTable } from './components/MovementTable'
 import { Segmented } from './components/Segmented'
 import { StatsStrip } from './components/StatsStrip'
 import { SyncStatus } from './components/SyncStatus'
+import { EQUIPMENT } from './data/catalog'
 import { localToday } from './data/dates'
+import type { Session } from './data/model'
 import { buildModel } from './data/model'
 import { SHEET_EDIT_URL } from './data/source'
 import { useWorkouts } from './data/useWorkouts'
@@ -49,32 +51,51 @@ export default function App() {
   const labels = rangeLabels(range)
   const movement = view.movement && model?.movements.has(view.movement) ? view.movement : null
 
-  const derived = useMemo(() => {
+  const base = useMemo(() => {
     const m = model ?? EMPTY_MODEL
     const locColors = locationColors(m)
     const inRange = sessionsBetween(m, start, end)
-    return {
-      model: m,
-      locColors,
-      legend: buildLegend(inRange, view.colorBy, locColors),
-      stats: buildStats(inRange, start, end),
-      equipment: buildEquipmentMix(inRange),
-      rows: buildMovementRows(m, inRange, end, today),
-      inRange,
-    }
-  }, [model, today, start, end, view.colorBy])
+    // The legend is never filtered, so another entry can always be picked.
+    return { model: m, locColors, inRange, legend: buildLegend(inRange, view.colorBy, locColors) }
+  }, [model, start, end, view.colorBy])
 
-  // A highlight only counts while the legend or equipment panel offers it.
-  const focusKeys = new Set([...legendFocusKeys(derived.legend), ...derived.equipment.slices.map((s) => s.key)])
-  const focus = view.focus && focusKeys.has(view.focus) ? view.focus : null
+  // A filter only counts while the legend offers it; the equipment highlight while it's a real type.
+  const filterKeys = legendFocusKeys(base.legend)
+  const filter = view.filter && filterKeys.has(view.filter) ? view.filter : null
+  const equipment = view.equipment && EQUIPMENT.some((e) => e.id === view.equipment) ? view.equipment : null
+  const filterName = filter
+    ? (base.legend.flatMap((g) => g.items).find((i) => i.id === filter)?.name ?? base.legend.find((g) => g.focus === filter)?.title ?? '')
+    : null
+
+  const derived = useMemo(() => {
+    const within = filter ? matchesFocus(filter) : null
+    const sessions = within ? base.inRange.filter(within) : base.inRange
+    return {
+      ...base,
+      within,
+      sessions,
+      stats: buildStats(sessions, start, end, filterName ?? undefined),
+      equipment: buildEquipmentMix(sessions),
+      rows: buildMovementRows(base.model, sessions, end, today),
+    }
+  }, [base, filter, filterName, start, end, today])
+
+  // Days are highlighted when they match everything selected: filter, movement, equipment.
   const calendar = useMemo(() => {
-    const highlight = movement ? hasMovement(movement) : focus ? matchesFocus(focus) : null
+    const preds = [derived.within, movement ? hasMovement(movement) : null, equipment ? matchesFocus(`equipment:${equipment}`) : null].filter(
+      (p): p is (s: Session) => boolean => p !== null,
+    )
+    const highlight = preds.length ? (s: Session) => preds.every((p) => p(s)) : null
     return buildCalendar({ model: derived.model, year, today, colorBy: view.colorBy, rangeStart: start, rangeEnd: end, highlight, locColors: derived.locColors })
-  }, [derived, year, today, view.colorBy, start, end, movement, focus])
+  }, [derived, year, today, view.colorBy, start, end, movement, equipment])
 
   const [query, setQuery] = useState('')
   const rows = useMemo(() => filterRows(derived.rows, query), [derived, query])
-  const detail = useMemo(() => (model && movement ? buildMovementDetail(model, movement, start, end, today) : null), [model, movement, start, end, today])
+  const detail = useMemo(
+    () => (model && movement ? buildMovementDetail(model, movement, start, end, today, derived.within ?? undefined) : null),
+    [model, movement, start, end, today, derived.within],
+  )
+  const sectionLabel = filterName ? `${labels.long} · ${filterName.toUpperCase()}` : labels.long
 
   const dayDetail = useMemo(() => (model && view.day ? buildDayDetail(model, view.day) : null), [model, view.day])
 
@@ -82,7 +103,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || (e.target instanceof Element && e.target.closest('dialog'))) return
-      if (!(e.target instanceof HTMLInputElement && e.target.value)) setView({ movement: null, focus: null })
+      if (!(e.target instanceof HTMLInputElement && e.target.value)) setView({ movement: null, equipment: null, filter: null })
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -113,30 +134,37 @@ export default function App() {
       <StatsStrip stats={model ? derived.stats : derived.stats.map((s) => ({ ...s, value: '—', sub: ' ' }))} />
 
       <div className="controls">
-        <Segmented label="COLOR" options={COLOR_OPTIONS} value={view.colorBy} onChange={(colorBy) => setView({ colorBy, focus: focus?.startsWith('equipment:') ? focus : null })} />
+        <Segmented label="COLOR" options={COLOR_OPTIONS} value={view.colorBy} onChange={(colorBy) => setView({ colorBy, filter: null })} />
         <Segmented label="RANGE" options={RANGE_OPTIONS} value={isMonthRange(range) ? null : range} onChange={(r) => setView({ range: r })} />
+        {filterName && (
+          <button type="button" className="filter-chip" onClick={() => setView({ filter: null })} aria-label={`Clear filter: ${filterName}`}>
+            <span className="filter-chip__label">FILTER</span>
+            {filterName}
+            <span aria-hidden="true">×</span>
+          </button>
+        )}
       </div>
 
       <section className="calendar" aria-label="Calendar" aria-busy={firstLoad}>
         <Heatmap
           key={firstLoad ? 'empty' : 'loaded'}
           calendar={calendar}
-          summary={`${derived.inRange.length} sessions in range`}
+          summary={`${derived.sessions.length} sessions${filterName ? ` (${filterName})` : ''} in range`}
           today={today}
           selectedMonth={isMonthRange(range) ? range : null}
           onMonth={(key) => setView({ range: key === range ? 'year' : key })}
           onOpen={(day) => setView({ day })}
         />
-        {model && <Legend groups={derived.legend} focus={focus} onFocus={(f) => setView({ focus: f, movement: null })} />}
+        {model && <Legend groups={derived.legend} focus={filter} onFocus={(f) => setView({ filter: f })} />}
       </section>
 
       {model && (
         <EquipmentPanel
           slices={derived.equipment.slices}
           total={derived.equipment.total}
-          rangeLabel={labels.long}
-          focus={focus}
-          onFocus={(f) => setView({ focus: f, movement: null })}
+          rangeLabel={sectionLabel}
+          focus={equipment ? `equipment:${equipment}` : null}
+          onFocus={(f) => setView({ equipment: f ? f.slice('equipment:'.length) : null, movement: null })}
         />
       )}
 
@@ -145,16 +173,16 @@ export default function App() {
           <MovementTable
             rows={rows}
             selected={movement}
-            rangeLabel={labels.long}
+            rangeLabel={sectionLabel}
             emptyMessage={query ? `Nothing matches “${query}” in this range.` : 'No movements logged in this range.'}
-            onSelect={(id) => setView({ movement: id, focus: null })}
+            onSelect={(id) => setView({ movement: id, equipment: null })}
           />
           <LookupPanel
             query={query}
             onQuery={setQuery}
-            onSubmit={() => rows[0] && setView({ movement: rows[0].id, focus: null })}
+            onSubmit={() => rows[0] && setView({ movement: rows[0].id, equipment: null })}
             detail={detail}
-            rangeLabel={labels.short}
+            rangeLabel={filterName ? `${labels.short} · ${filterName.toUpperCase()}` : labels.short}
             onClear={() => setView({ movement: null })}
           />
         </div>
@@ -166,7 +194,7 @@ export default function App() {
           isFuture={dayDetail.date > today}
           onClose={() => setView({ day: null })}
           onGo={(day) => setView({ day })}
-          onPickMovement={(id) => setView({ movement: id, focus: null, day: null })}
+          onPickMovement={(id) => setView({ movement: id, equipment: null, day: null })}
         />
       )}
 

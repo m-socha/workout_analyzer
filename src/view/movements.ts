@@ -74,10 +74,19 @@ export function filterRows(rows: MovementRow[], query: string): MovementRow[] {
   })
 }
 
-export function buildMovementDetail(model: Model, id: string, start: ISODate, end: ISODate, today: ISODate): MovementDetail | null {
+/** `within` limits it to sessions matching the active filter, e.g. one gym. */
+export function buildMovementDetail(
+  model: Model,
+  id: string,
+  start: ISODate,
+  end: ISODate,
+  today: ISODate,
+  within?: (s: Session) => boolean,
+): MovementDetail | null {
   const movement = model.movements.get(id)
   if (!movement) return null
-  const dates = [...new Set(sessionsWith(model.sessions, id).map((s) => s.date))].filter((d) => d <= today)
+  const sessions = within ? model.sessions.filter(within) : model.sessions
+  const dates = [...new Set(sessionsWith(sessions, id).map((s) => s.date))].filter((d) => d <= today)
   if (dates.length === 0) return null
   const gaps = dates.slice(1).map((d, i) => daysBetween(dates[i], d))
   return {

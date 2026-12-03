@@ -42,11 +42,16 @@ Judgment calls made while building, so they can be reviewed and reversed.
   90D include today; YTD starts Jan 1.
 - **Movement counts are sessions**, not rows: a movement logged twice in one
   session counts once.
-- **Legend entries are highlight toggles.** Clicking one (or a nested group
-  title like "Lifting ›") highlights its days the same way a movement does.
-  Only one highlight at a time: picking a legend entry clears the selected
-  movement and vice versa. Switching color mode clears it, since the legend
-  changes. It's stored in the URL as `focus=`.
+- **Legend entries are filters.** Clicking one (or a nested group title
+  like "Lifting ›") filters the stats, movement table, equipment panel and
+  lookup counts to matching sessions, highlights its days, and shows a
+  "FILTER · LEGS ×" chip. The legend itself is never filtered, so another
+  entry can always be picked. Switching color mode clears the filter. In the
+  URL as `filter=` (old `focus=` links still work).
+- **Movements and equipment are highlights,** not filters: they ring
+  matching days within the active filter (Big Iron + Lat pulldown rings
+  lat-pulldown days at Big Iron). Picking one keeps the filter. Esc clears
+  filter and highlights.
 - **Equipment mix** counts lifting *sets* by equipment for the selected
   range (cable, machine, dumbbell, barbell, bodyweight), from
   `MOVEMENT_EQUIPMENT` in the catalog. Rule: cable = a pulley handle you
@@ -54,6 +59,7 @@ Judgment calls made while building, so they can be reviewed and reversed.
   (Smith machine and assisted dips/pull-ups count); added load doesn't
   change the category (weighted leg raises are bodyweight). Clicking a
   segment highlights days that used it; it survives color-mode changes.
+  Under a legend filter it shows that slice's mix (e.g. one gym).
 - **Search text isn't in the URL**; the selected movement, color mode and
   range are. Enter selects the top match; Esc clears the selection.
 - **Days open a day panel** (a drawer on the right)

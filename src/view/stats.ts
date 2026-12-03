@@ -25,7 +25,8 @@ export function longestBreak(sessions: Session[], start: ISODate, end: ISODate):
   return longest
 }
 
-export function buildStats(inRange: Session[], start: ISODate, end: ISODate): Stat[] {
+/** `filterName` (e.g. "Legs") rewords the break stat when the sessions are filtered. */
+export function buildStats(inRange: Session[], start: ISODate, end: ISODate, filterName?: string): Stat[] {
   const span = daysBetween(start, end) + 1
   const activeDays = new Set(inRange.map((s) => s.date)).size
   const lifting = inRange.filter((s) => s.category === 'lifting').length
@@ -36,6 +37,6 @@ export function buildStats(inRange: Session[], start: ISODate, end: ISODate): St
     { label: 'Sessions', value: String(inRange.length), sub: `${activeDays}/${span} days active · ${((activeDays / span) * 100).toFixed(1)}%` },
     { label: 'Lifting', value: String(lifting), sub: 'push · pull · legs' },
     { label: 'Cardio', value: String(cardio), sub: 'bike · hike · pickleball' },
-    { label: 'Longest break', value: `${brk}d`, sub: 'consecutive rest days' },
+    { label: 'Longest break', value: `${brk}d`, sub: filterName ? `days in a row without ${filterName.toLowerCase()}` : 'consecutive rest days' },
   ]
 }
