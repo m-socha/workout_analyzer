@@ -35,14 +35,15 @@ export const NEUTRAL_COLOR = '#8E98A5'
 export const UNCLASSIFIED_FILL = `repeating-linear-gradient(135deg, ${NEUTRAL_COLOR} 0 3px, transparent 3px 6px)`
 
 /**
- * Equipment is shown in its own panel, so it uses a neutral light-to-dark
- * ramp instead of competing with the activity colors. Every segment is also
- * labeled, so nothing depends on telling these apart.
+ * Searched for red-green colorblindness like the rest (every pair >= 11
+ * apart under simulated protan/deutan, >= 18 for normal vision, all >= 3:1
+ * against the background). The teal sits a hair under the dataviz chroma
+ * floor (0.096 vs 0.10): raising it cost too much colorblind separation.
  */
 export const EQUIPMENT_COLORS: Record<EquipmentId, string> = {
-  cable: '#E6EAF0',
-  machine: '#AAB3BE',
-  dumbbell: '#748090',
-  barbell: '#4A5462',
-  bodyweight: '#2E353F',
+  cable: '#00AFC2',
+  machine: '#D4866D',
+  dumbbell: '#5770CD',
+  barbell: '#A84800',
+  bodyweight: '#007966',
 }

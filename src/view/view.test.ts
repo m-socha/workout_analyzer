@@ -6,6 +6,7 @@ import { ACTIVITY_COLORS, CATEGORY_COLORS, NEUTRAL_COLOR } from '../theme'
 import { buildCalendar, hasMovement, type Calendar, type DayCell } from './calendar'
 import { buildDayDetail } from './day'
 import { buildEquipmentMix } from './equipment'
+import { buildTrend, movementByMonth } from './trend'
 import { fill, locationColors } from './colors'
 import { buildLegend, legendFocusKeys, matchesFocus, sessionsBetween } from './legend'
 import { buildMovementDetail, buildMovementRows, filterRows } from './movements'
@@ -341,5 +342,49 @@ describe('filtering by a legend entry', () => {
     expect(stats['Longest break'].sub).toBe('consecutive rest days')
     const named = Object.fromEntries(buildStats(legs, '2026-01-01', TODAY, 'Legs').map((s) => [s.label, s]))
     expect(named['Longest break'].sub).toBe('days in a row without legs')
+  })
+})
+
+describe('buildTrend', () => {
+  const byActivity = buildTrend(model.sessions, 2026, TODAY, 'activity', 'count', locColors)
+
+  it('has one column per month, each summing to its sessions', () => {
+    expect(byActivity.months.map((m) => m.key)).toEqual(Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}`))
+    for (const m of byActivity.months) expect(m.total).toBe(m.sessions)
+    expect(byActivity.months[11].future).toBe(true)
+    expect(byActivity.measure).toBe('sessions')
+  })
+
+  it('shows the biking drop after the first half', () => {
+    const bike = byActivity.series.findIndex((s) => s.id === 'biking')
+    const h1 = byActivity.months.slice(0, 5).reduce((n, m) => n + m.counts[bike], 0) / 5
+    const h2 = byActivity.months.slice(6, 10).reduce((n, m) => n + m.counts[bike], 0) / 4
+    expect(h2).toBeLessThan(h1 * 0.7)
+  })
+
+  it('splits by equipment in sets, and shares add up to 100', () => {
+    const eq = buildTrend(model.sessions, 2026, TODAY, 'equipment', 'share', locColors)
+    expect(eq.measure).toBe('sets')
+    expect(eq.max).toBe(100)
+    for (const m of eq.months.filter((m) => m.total)) expect(m.values.reduce((a, b) => a + b, 0)).toBeCloseTo(100)
+  })
+
+  it('follows a filter: push days moved from machines to cables', () => {
+    const push = model.sessions.filter(matchesFocus('activity:push')!)
+    const eq = buildTrend(push, 2026, TODAY, 'equipment', 'share', locColors)
+    const machine = eq.series.findIndex((s) => s.id === 'machine')
+    expect(eq.months[0].values[machine]).toBeGreaterThan(eq.months[9].values[machine] + 15)
+  })
+
+  it('only lists locations used that year, and rounds the axis up', () => {
+    const loc = buildTrend(model.sessions, 2026, TODAY, 'location', 'count', locColors)
+    expect(loc.series.every((s) => model.sessions.some((x) => x.location === s.id))).toBe(true)
+    expect(byActivity.max).toBeGreaterThanOrEqual(Math.max(...byActivity.months.map((m) => m.total)))
+  })
+
+  it('counts a movement per month', () => {
+    const lat = movementByMonth(model.sessions, 2026, 'standing-machine-lateral-raise')
+    expect(lat.reduce((a, b) => a + b, 0)).toBe(12)
+    expect(lat.slice(6).every((c) => c === 0)).toBe(true)
   })
 })

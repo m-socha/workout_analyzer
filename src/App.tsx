@@ -9,6 +9,7 @@ import { MovementTable } from './components/MovementTable'
 import { Segmented } from './components/Segmented'
 import { StatsStrip } from './components/StatsStrip'
 import { SyncStatus } from './components/SyncStatus'
+import { TrendPanel } from './components/TrendPanel'
 import { EQUIPMENT } from './data/catalog'
 import { localToday } from './data/dates'
 import type { Session } from './data/model'
@@ -18,6 +19,7 @@ import { useWorkouts } from './data/useWorkouts'
 import { buildCalendar, hasMovement } from './view/calendar'
 import { buildDayDetail } from './view/day'
 import { buildEquipmentMix } from './view/equipment'
+import { buildTrend, movementByMonth, type TrendUnit } from './view/trend'
 import { locationColors } from './view/colors'
 import { buildLegend, legendFocusKeys, matchesFocus, sessionsBetween } from './view/legend'
 import { buildMovementDetail, buildMovementRows, filterRows } from './view/movements'
@@ -97,6 +99,17 @@ export default function App() {
   )
   const sectionLabel = filterName ? `${labels.long} · ${filterName.toUpperCase()}` : labels.long
 
+  // Trends cover the whole year (the range only dims months), within the filter.
+  const [trendSplit, setTrendSplit] = useState<'color' | 'equipment'>('color')
+  const [trendUnit, setTrendUnit] = useState<TrendUnit>('count')
+  const trend = useMemo(() => {
+    const yearSessions = derived.model.sessions.filter((s) => (derived.within ? derived.within(s) : true))
+    return {
+      chart: buildTrend(yearSessions, year, today, trendSplit === 'equipment' ? 'equipment' : view.colorBy, trendUnit, derived.locColors),
+      movement: movement ? movementByMonth(yearSessions, year, movement) : null,
+    }
+  }, [derived, year, today, trendSplit, trendUnit, view.colorBy, movement])
+
   const dayDetail = useMemo(() => (model && view.day ? buildDayDetail(model, view.day) : null), [model, view.day])
 
   // Esc clears any highlight, unless it's clearing the search box or closing the day panel.
@@ -165,6 +178,23 @@ export default function App() {
           rangeLabel={sectionLabel}
           focus={equipment ? `equipment:${equipment}` : null}
           onFocus={(f) => setView({ equipment: f ? f.slice('equipment:'.length) : null, movement: null })}
+        />
+      )}
+
+      {model && (
+        <TrendPanel
+          trend={trend.chart}
+          split={trendSplit}
+          unit={trendUnit}
+          colorModeLabel={COLOR_OPTIONS.find((o) => o.value === view.colorBy)!.label}
+          onSplit={setTrendSplit}
+          onUnit={setTrendUnit}
+          rangeLabel={filterName ? `${year} · ${filterName.toUpperCase()}` : String(year)}
+          inRange={(key) => `${key}-31` >= start && `${key}-01` <= end}
+          selectedMonth={isMonthRange(range) ? range : null}
+          onMonth={(key) => setView({ range: key === range ? 'year' : key })}
+          emphasis={trendSplit === 'equipment' ? equipment : null}
+          movement={movement && trend.movement ? { name: model.movements.get(movement)!.name, counts: trend.movement } : null}
         />
       )}
 

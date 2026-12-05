@@ -60,6 +60,14 @@ Judgment calls made while building, so they can be reviewed and reversed.
   change the category (weighted leg raises are bodyweight). Clicking a
   segment highlights days that used it; it survives color-mode changes.
   Under a legend filter it shows that slice's mix (e.g. one gym).
+- **Trends** is one general panel rather than special-purpose charts: a
+  column per month of the year, stacked by the calendar's color mode or by
+  equipment, as counts or % share, always within the legend filter.
+  Selecting a movement adds its sessions-per-month row; an equipment
+  highlight dims the other segments. The range only dims months (trends need
+  the whole year), and clicking a column selects that month. Each month shows
+  its session count (`n`) so small months aren't over-read in share mode.
+  Split/unit/table choices are local, not in the URL. Has a table view.
 - **Search text isn't in the URL**; the selected movement, color mode and
   range are. Enter selects the top match; Esc clears the selection.
 - **Days open a day panel** (a drawer on the right)
@@ -87,6 +95,11 @@ Judgment calls made while building, so they can be reviewed and reversed.
   six activity colors, so ab movements get hollow dots and unclassified days
   are striped. The highlight ring has a dark gap so it shows on any cell, and
   the offline status dot is hollow instead of orange.
+- **Equipment colors** were re-searched for the Trends chart (the first
+  gray ramp failed contrast and couldn't be told apart in a stack): cyan,
+  salmon, blue, rust, teal. Every pair stays apart under simulated protan/
+  deutan (>= 11) and normal vision (>= 18); the teal is a hair under the
+  dataviz chroma floor because fixing it cost colorblind separation.
 - **Locations** use a separately searched 7-color palette (the 7th added for
   Olympia Muscle & Fitness in Dec 2026); an 8th location reuses colors from
   the start. With more locations, consider folding rare ones into "Other".
