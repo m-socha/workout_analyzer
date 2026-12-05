@@ -54,7 +54,8 @@ export function dayOfMonth(date: ISODate): number {
   return Number(date.slice(8, 10))
 }
 
-/** e.g. "Tue, Mar 3" */
-export function formatDay(date: ISODate): string {
-  return `${WEEKDAYS[weekday(date)]}, ${monthLabel(date)} ${dayOfMonth(date)}`
+/** e.g. "Tue, Mar 3", or "Tue, Mar 3 2026" when the date isn't in `currentYear`. */
+export function formatDay(date: ISODate, currentYear?: number): string {
+  const base = `${WEEKDAYS[weekday(date)]}, ${monthLabel(date)} ${dayOfMonth(date)}`
+  return currentYear !== undefined && Number(date.slice(0, 4)) !== currentYear ? `${base} ${date.slice(0, 4)}` : base
 }

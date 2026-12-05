@@ -14,9 +14,9 @@ function cellClass(cell: DayCell): string {
   return classes.join(' ')
 }
 
-function cellLabel(cell: DayCell): string {
+function cellLabel(cell: DayCell, currentYear: number): string {
   const what = cell.sessions.length ? cell.sessions.map(sessionLabel).join(' and ') : cell.state === 'future' ? 'upcoming' : 'rest day'
-  return `${formatDay(cell.date)}: ${what}${cell.highlighted ? ', highlighted' : ''}`
+  return `${formatDay(cell.date, currentYear)}: ${what}${cell.highlighted ? ', highlighted' : ''}`
 }
 
 interface Tip {
@@ -100,7 +100,7 @@ export function Heatmap({ calendar, summary, today, selectedMonth, onMonth, onOp
                     data-d={d}
                     data-date={cell.date}
                     tabIndex={cell.date === tabbable ? 0 : -1}
-                    aria-label={cellLabel(cell)}
+                    aria-label={cellLabel(cell, Number(today.slice(0, 4)))}
                     className={cellClass(cell)}
                     style={cell.state === 'active' ? { background: cell.background } : undefined}
                     onClick={() => {
@@ -119,7 +119,7 @@ export function Heatmap({ calendar, summary, today, selectedMonth, onMonth, onOp
       </div>
       {tip && (
         <div className={`heatmap__tip${tip.flip ? ' heatmap__tip--flip' : ''}`} style={{ left: tip.x, top: tip.y }} aria-hidden="true">
-          <span className="heatmap__tip-date">{formatDay(tip.cell.date)}</span>
+          <span className="heatmap__tip-date">{formatDay(tip.cell.date, Number(today.slice(0, 4)))}</span>
           {tip.cell.sessions.length ? (
             tip.cell.sessions.map((s) => (
               <span key={s.id} className="heatmap__tip-line">

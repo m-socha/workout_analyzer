@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { DayPanel } from './components/DayPanel'
 import { EquipmentPanel } from './components/EquipmentPanel'
 import { Heatmap } from './components/Heatmap'
@@ -24,7 +24,7 @@ import { locationColors } from './view/colors'
 import { buildLegend, legendFocusKeys, matchesFocus, sessionsBetween } from './view/legend'
 import { buildMovementDetail, buildMovementRows, filterRows } from './view/movements'
 import { buildStats } from './view/stats'
-import { isMonthRange, rangeBounds, rangeLabels, useViewState, type ColorBy, type PresetRange } from './view/state'
+import { isMonthRange, rangeBounds, rangeLabels, useViewState, yearAnchor, type ColorBy, type PresetRange } from './view/state'
 
 const COLOR_OPTIONS: { value: ColorBy; label: string }[] = [
   { value: 'category', label: 'Category' },
@@ -32,11 +32,13 @@ const COLOR_OPTIONS: { value: ColorBy; label: string }[] = [
   { value: 'location', label: 'Location' },
 ]
 
-const RANGE_OPTIONS: { value: PresetRange; label: string }[] = [
-  { value: '30d', label: '30D' },
-  { value: '90d', label: '90D' },
-  { value: 'year', label: 'YTD' },
-]
+function rangeOptions(pastYear: boolean): { value: PresetRange; label: string }[] {
+  return [
+    { value: '30d', label: '30D' },
+    { value: '90d', label: '90D' },
+    { value: 'year', label: pastYear ? 'Year' : 'YTD' },
+  ]
+}
 
 
 /** Drawn as an empty grid while the first load is in flight. */
@@ -46,11 +48,18 @@ export default function App() {
   const { model, fetchedAt, loading, error, reload } = useWorkouts()
   const [view, setView] = useViewState()
   const today = localToday()
-  const year = Number(today.slice(0, 4))
-  // A month that hasn't started yet (e.g. from an old link) falls back to the year.
-  const range = isMonthRange(view.range) && `${view.range}-01` > today ? 'year' : view.range
-  const { start, end } = rangeBounds(range, today)
-  const labels = rangeLabels(range)
+  const currentYear = Number(today.slice(0, 4))
+  // Every year from the first logged session up to now.
+  const firstYear = model?.sessions.length ? Math.min(currentYear, Number(model.sessions[0].date.slice(0, 4))) : currentYear
+  const year = view.year !== null && view.year >= firstYear && view.year <= currentYear ? view.year : currentYear
+  const pastYear = year !== currentYear
+  // In a past year, ranges end on Dec 31 instead of today.
+  const anchor = yearAnchor(year, today)
+  // A month from another year, or one that hasn't started yet, falls back to the whole year.
+  const range = isMonthRange(view.range) && (!view.range.startsWith(`${year}-`) || `${view.range}-01` > today) ? 'year' : view.range
+  const { start, end } = rangeBounds(range, anchor)
+  const labels = rangeLabels(range, pastYear ? year : undefined)
+  const goToYear = (y: number) => setView({ year: y === currentYear ? null : y, range: isMonthRange(view.range) ? 'year' : view.range, day: null })
   const movement = view.movement && model?.movements.has(view.movement) ? view.movement : null
 
   const base = useMemo(() => {
@@ -128,7 +137,21 @@ export default function App() {
     <main className={`page${firstLoad ? ' page--loading' : ''}`}>
       <header className="masthead">
         <div className="masthead__titles">
-          <span className="eyebrow">WKT / {year} / SEASON LOG</span>
+          <span className="eyebrow masthead__eyebrow">
+            WKT /
+            <span className="year-switch" role="group" aria-label="Year">
+              <button type="button" className="year-switch__step" aria-label="Previous year" disabled={year <= firstYear} onClick={() => goToYear(year - 1)}>
+                ‹
+              </button>
+              <span className="year-switch__year" aria-live="polite">
+                {year}
+              </span>
+              <button type="button" className="year-switch__step" aria-label="Next year" disabled={year >= currentYear} onClick={() => goToYear(year + 1)}>
+                ›
+              </button>
+            </span>
+            / SEASON LOG
+          </span>
           <h1 className="title">Training telemetry</h1>
         </div>
         <SyncStatus loading={loading} error={error} fetchedAt={fetchedAt} onReload={reload} />
@@ -144,11 +167,17 @@ export default function App() {
       )}
       {model && <IssuesStrip issues={model.issues} sheetUrl={SHEET_EDIT_URL} />}
 
+      {/*
+        Rebuilt from scratch when the year changes. Swapping a whole year's
+        keyed lists in place crashed React (removeChild on a node it had
+        mis-tracked) when the page had first drawn from the cached snapshot.
+      */}
+      <Fragment key={year}>
       <StatsStrip stats={model ? derived.stats : derived.stats.map((s) => ({ ...s, value: '—', sub: ' ' }))} />
 
       <div className="controls">
         <Segmented label="COLOR" options={COLOR_OPTIONS} value={view.colorBy} onChange={(colorBy) => setView({ colorBy, filter: null })} />
-        <Segmented label="RANGE" options={RANGE_OPTIONS} value={isMonthRange(range) ? null : range} onChange={(r) => setView({ range: r })} />
+        <Segmented label="RANGE" options={rangeOptions(pastYear)} value={isMonthRange(range) ? null : range} onChange={(r) => setView({ range: r })} />
         {filterName && (
           <button type="button" className="filter-chip" onClick={() => setView({ filter: null })} aria-label={`Clear filter: ${filterName}`}>
             <span className="filter-chip__label">FILTER</span>
@@ -217,6 +246,8 @@ export default function App() {
           />
         </div>
       )}
+
+      </Fragment>
 
       {dayDetail && (
         <DayPanel

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { buildModel, type Session } from '../data/model'
+import { formatDay } from '../data/dates'
 import { parseWorkbook } from '../data/parse'
 import { ACTIVITY_COLORS, CATEGORY_COLORS, NEUTRAL_COLOR } from '../theme'
 import { buildCalendar, hasMovement, type Calendar, type DayCell } from './calendar'
@@ -11,7 +12,7 @@ import { fill, locationColors } from './colors'
 import { buildLegend, legendFocusKeys, matchesFocus, sessionsBetween } from './legend'
 import { buildMovementDetail, buildMovementRows, filterRows } from './movements'
 import { buildStats, longestBreak } from './stats'
-import { parseViewState, rangeBounds, rangeLabels, serializeViewState } from './state'
+import { parseViewState, rangeBounds, rangeLabels, serializeViewState, yearAnchor } from './state'
 
 const fixture = readFileSync(new URL('../data/__fixtures__/workouts-2026-11-26.xlsx', import.meta.url))
 const parsed = parseWorkbook(fixture)
@@ -161,8 +162,8 @@ describe('buildLegend', () => {
 
 describe('view state', () => {
   it('round-trips through the URL and drops defaults', () => {
-    const view = { colorBy: 'location' as const, range: '90d' as const, filter: 'location:Big Iron', movement: 'lat-pulldown', equipment: null, day: '2026-03-03' }
-    expect(serializeViewState(view)).toBe('?color=location&range=90d&filter=location%3ABig+Iron&movement=lat-pulldown&day=2026-03-03')
+    const view = { colorBy: 'location' as const, range: '90d' as const, filter: 'location:Big Iron', movement: 'lat-pulldown', equipment: null, day: '2026-03-03', year: 2025 }
+    expect(serializeViewState(view)).toBe('?color=location&range=90d&filter=location%3ABig+Iron&movement=lat-pulldown&day=2026-03-03&year=2025')
     expect(parseViewState(serializeViewState(view))).toEqual(view)
     expect(serializeViewState(parseViewState(''))).toBe('')
   })
@@ -386,5 +387,47 @@ describe('buildTrend', () => {
     const lat = movementByMonth(model.sessions, 2026, 'standing-machine-lateral-raise')
     expect(lat.reduce((a, b) => a + b, 0)).toBe(12)
     expect(lat.slice(6).every((c) => c === 0)).toBe(true)
+  })
+})
+
+describe('past years', () => {
+  const lastYear = buildModel([
+    { tab: 'Dec 2025', row: 2, date: '2025-12-30', gym: 'Big Iron', movement: 'Lat pulldown', sets: 4 },
+    { tab: 'Dec 2025', row: 3, movement: 'Bayesian cable curl', sets: 3 },
+    { tab: 'Nov 2025', row: 2, date: '2025-11-03', gym: 'Leeward', movement: 'Cardio' },
+  ])
+
+  it('anchors ranges to Dec 31 instead of today', () => {
+    expect(yearAnchor(2026, TODAY)).toBe(TODAY)
+    expect(yearAnchor(2025, TODAY)).toBe('2025-12-31')
+    expect(rangeBounds('year', '2025-12-31')).toEqual({ start: '2025-01-01', end: '2025-12-31' })
+    expect(rangeBounds('30d', '2025-12-31')).toEqual({ start: '2025-12-02', end: '2025-12-31' })
+    expect(rangeBounds('2025-12', '2025-12-31')).toEqual({ start: '2025-12-01', end: '2025-12-31' })
+  })
+
+  it('labels a past year by name', () => {
+    expect(rangeLabels('year', 2025)).toEqual({ long: 'ALL OF 2025', short: '2025' })
+    expect(rangeLabels('year')).toEqual({ long: 'YEAR TO DATE', short: 'YTD' })
+  })
+
+  it('draws a past year with no future days', () => {
+    const cal = buildCalendar({ model: lastYear, year: 2025, today: TODAY, colorBy: 'activity', rangeStart: '2025-01-01', rangeEnd: '2025-12-31', highlight: null, locColors })
+    const days = cellsOf(cal)
+    expect(days).toHaveLength(365)
+    expect(days.some((d) => d.state === 'future')).toBe(false)
+    expect(days.find((d) => d.date === '2025-12-30')!.state).toBe('active')
+  })
+
+  it('trends a past year', () => {
+    const t = buildTrend(lastYear.sessions, 2025, TODAY, 'activity', 'count', locColors)
+    expect(t.months[10].total).toBe(1)
+    expect(t.months[11].total).toBe(1)
+    expect(t.months.some((m) => m.future)).toBe(false)
+  })
+
+  it('shows the year in dates outside the current year', () => {
+    expect(formatDay('2025-12-30', 2026)).toBe('Tue, Dec 30 2025')
+    expect(formatDay('2026-03-03', 2026)).toBe('Tue, Mar 3')
+    expect(formatDay('2026-03-03')).toBe('Tue, Mar 3')
   })
 })

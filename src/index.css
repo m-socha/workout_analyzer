@@ -65,6 +65,45 @@ input {
   color: var(--muted);
 }
 
+.masthead__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.year-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.year-switch__year {
+  min-width: 4ch;
+  text-align: center;
+  color: var(--text);
+}
+
+.year-switch__step {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.year-switch__step:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.year-switch__step:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
 .notice {
   margin: 0;
   font-size: 13px;

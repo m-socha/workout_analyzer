@@ -30,9 +30,15 @@ Judgment calls made while building, so they can be reviewed and reversed.
   6 across on wide screens and 4/3 across as the window narrows. (Tried
   GitHub-style week columns, then one row per month; this reads most like a
   real calendar and keeps weekdays aligned.) Weekend rest days get a slightly
-  lighter shade. It shows the whole current year; days after today are
-  outlined. There's no year switcher yet; on Jan 1 the calendar starts
-  empty. Adding one is a small change (`year` in `App.tsx`).
+  lighter shade. Days after today are outlined.
+- **Year switcher** (`‹ 2026 ›` in the header, `year=` in the URL) steps
+  through years that have data, up to the current one. Everything follows
+  the selected year, Trends included (always that year's 12 months). In a
+  past year ranges end on Dec 31: "YTD" becomes "Year", 30D/90D are that
+  year's last 30/90 days, and dates outside the current year show the year.
+  The page body is keyed by year and rebuilt on a switch: swapping a year's
+  keyed lists in place crashed React when the page first drew from the
+  cached snapshot (reproduced in dev and production builds).
 - **Months are ranges too.** Clicking a month name selects that month
   (`range=2026-03`) and everything range-based follows: stats, legend counts,
   the movement table (whose "last" column shows dates for a past month), and

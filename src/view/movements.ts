@@ -96,7 +96,7 @@ export function buildMovementDetail(
     neutral: isNeutral(movement),
     inRange: dates.filter((d) => d >= start && d <= end).length,
     allTime: dates.length,
-    first: formatDay(dates[0]),
+    first: formatDay(dates[0], Number(today.slice(0, 4))),
     lastAgo: daysAgo(daysBetween(dates.at(-1)!, today)),
     avgGap: gaps.length ? `${(gaps.reduce((a, b) => a + b, 0) / gaps.length).toFixed(1)} days` : '—',
   }
