@@ -121,6 +121,7 @@ describe('lookupMovement', () => {
 
   it('knows movements added after the fixture snapshot', () => {
     expect(lookupMovement('Barbell squat').class).toBe('legs')
+    expect(lookupMovement('Shrug machine')).toMatchObject({ class: 'pull', equipment: 'machine' })
   })
 
   it('gives every lifting movement an equipment type, and cardio none', () => {
